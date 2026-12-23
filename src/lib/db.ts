@@ -1,6 +1,6 @@
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 import { INSTRUMENTS, getInstrument } from "./instruments";
-import { priceAt } from "./market";
+import { priceAt, DEPOSIT_METHODS } from "./market";
 import { FEATURES } from "./features";
 
 type GlobalDb = {
@@ -386,6 +386,29 @@ async function initSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      CREATE TABLE IF NOT EXISTS payment_methods (
+        id SERIAL PRIMARY KEY,
+        direction TEXT NOT NULL CHECK (direction IN ('deposit','withdrawal')),
+        category TEXT NOT NULL DEFAULT 'crypto' CHECK (category IN ('crypto','bank','bank_transfer')),
+        processing TEXT NOT NULL DEFAULT 'manual' CHECK (processing IN ('manual','automatic')),
+        name TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        network TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL DEFAULT '',
+        instructions TEXT NOT NULL DEFAULT '',
+        min_amount NUMERIC(16,2) NOT NULL DEFAULT 10,
+        max_amount NUMERIC(16,2) NOT NULL DEFAULT 100000,
+        fee_pct NUMERIC(6,2) NOT NULL DEFAULT 0,
+        icon TEXT NOT NULL DEFAULT '',
+        auto_approve BOOLEAN NOT NULL DEFAULT FALSE,
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        sort INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (direction, slug)
+      );
+
       CREATE INDEX IF NOT EXISTS idx_positions_user ON positions(user_id, opened_at DESC);
       CREATE INDEX IF NOT EXISTS idx_positions_open ON positions(status, user_id);
       CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
@@ -443,6 +466,36 @@ async function initSchema(): Promise<void> {
     }
     if (process.env.ADMIN_EMAIL) {
       await client.query("UPDATE settings SET value = $1 WHERE key = 'admin_email'", [process.env.ADMIN_EMAIL.toLowerCase()]);
+    }
+
+    const pmCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM payment_methods");
+    if (Number(pmCount.rows[0].count) === 0) {
+      for (const direction of ["deposit", "withdrawal"] as const) {
+        for (let i = 0; i < DEPOSIT_METHODS.length; i += 1) {
+          const m = DEPOSIT_METHODS[i];
+          await client.query(
+            `INSERT INTO payment_methods
+               (direction, category, processing, name, slug, currency, network, details, instructions,
+                min_amount, max_amount, fee_pct, icon, auto_approve, status, sort)
+             VALUES ($1,'crypto','manual',$2,$3,$4,$5,$6,$7,$8,100000,0,$9,FALSE,TRUE,$10)
+             ON CONFLICT (direction, slug) DO NOTHING`,
+            [
+              direction,
+              m.label,
+              m.id,
+              m.label.split(" ")[0],
+              m.network,
+              m.address,
+              direction === "deposit"
+                ? `Send the exact amount over ${m.network}. Your balance is credited once the transfer is confirmed.`
+                : `Payouts are sent over ${m.network} after your request is processed.`,
+              direction === "deposit" ? 10 : 20,
+              m.icon,
+              i,
+            ],
+          );
+        }
+      }
     }
 
     const levelCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM referral_levels");

@@ -5,6 +5,7 @@ export function money(value: number, opts: { compact?: boolean } = {}): string {
       style: "currency",
       currency: "USD",
       notation: "compact",
+      minimumFractionDigits: 0,
       maximumFractionDigits: 1,
     }).format(n);
   }
@@ -24,7 +25,7 @@ export function signedMoney(value: number): string {
 
 export function compactNum(value: number): string {
   if (!Number.isFinite(value)) return "0";
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat("en-US", { notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(value);
 }
 
 export function priceStr(value: number, decimals = 2): string {

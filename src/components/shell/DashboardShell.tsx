@@ -111,7 +111,8 @@ export function DashboardShell({
   const [notifications, setNotifications] = useState<AppNotification[]>(initialNotifications);
   const [unread, setUnread] = useState(initialUnread);
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  const notifRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const notifPanelRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
   const nav = mode === "admin" ? ADMIN_NAV : USER_NAV;
@@ -129,7 +130,13 @@ export function DashboardShell({
   useEffect(() => {
     function onPointer(e: MouseEvent) {
       const target = e.target as Node;
-      if (notifRef.current && !notifRef.current.contains(target)) setNotifOpen(false);
+      if (
+        notifOpen &&
+        !bellRef.current?.contains(target) &&
+        !notifPanelRef.current?.contains(target)
+      ) {
+        setNotifOpen(false);
+      }
       if (profileRef.current && !profileRef.current.contains(target)) setProfileOpen(false);
     }
     function onKey(e: KeyboardEvent) {
@@ -146,7 +153,7 @@ export function DashboardShell({
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [notifOpen]);
 
   // Live notification polling
   const refreshNotifications = useCallback(async () => {
@@ -243,7 +250,7 @@ export function DashboardShell({
   return (
     <>
       {/* Sticky top navbar */}
-      <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-ink-950/90 backdrop-blur-xl">
+      <header className="dash-shell-header sticky top-0 z-50 border-b border-white/[0.07] backdrop-blur-xl">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           <Link href={homeHref} aria-label="VornexChain dashboard" className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
             <img src="/brand/vornex-mark.png" alt="VornexChain" width={30} height={30} className="h-7 w-auto sm:h-8" />
@@ -251,7 +258,7 @@ export function DashboardShell({
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             {/* Notification bell */}
-            <div className="relative" ref={notifRef}>
+            <div className="relative" ref={bellRef}>
               <button
                 type="button"
                 aria-label="Notifications"
@@ -269,74 +276,6 @@ export function DashboardShell({
                 )}
               </button>
 
-              {notifOpen && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-[350px] max-w-[calc(100vw-20px)] overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel">
-                  <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-white">Notifications</p>
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                        {unread} unread
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {unread > 0 && (
-                        <button
-                          type="button"
-                          onClick={markAllRead}
-                          title="Mark all read"
-                          className="flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] text-brand-bright transition hover:bg-brand/10"
-                        >
-                          <CheckCheck className="h-3.5 w-3.5" /> Mark all
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="max-h-[340px] overflow-y-auto">
-                    {notifications.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-                        <Bell className="h-7 w-7 text-slate-600" />
-                        <p className="mt-3 text-sm text-slate-400">You&apos;re all caught up</p>
-                        <p className="mt-1 text-xs text-slate-500">Important account updates will appear here.</p>
-                      </div>
-                    ) : (
-                      notifications.slice(0, 12).map((n) => {
-                        const Icon = kindIcon(n.kind);
-                        return (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => openNotification(n)}
-                            className={`flex w-full items-start gap-3 border-b border-white/[0.04] px-4 py-3 text-left transition last:border-0 hover:bg-white/[0.04] ${
-                              !n.read_at ? "bg-brand/[0.055]" : ""
-                            }`}
-                          >
-                            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${kindColor(n.kind)}`}>
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2">
-                                <span className="truncate text-xs font-semibold text-white">{n.title}</span>
-                                {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-bright" />}
-                              </span>
-                              <span className="mt-0.5 line-clamp-2 block text-[11px] leading-relaxed text-slate-400">{n.body}</span>
-                              <span className="mt-1 block font-mono text-[10px] text-slate-600" suppressHydrationWarning>
-                                {timeAgo(n.created_at)}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                  <Link
-                    href={mode === "admin" ? "/admin/notifications" : "/app/notifications"}
-                    onClick={() => setNotifOpen(false)}
-                    className="flex items-center justify-center gap-1.5 border-t border-white/[0.07] bg-white/[0.02] px-4 py-2.5 text-xs font-semibold text-brand-bright transition hover:bg-brand/10"
-                  >
-                    View all notifications <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              )}
             </div>
 
             {/* Profile dropdown */}
@@ -434,6 +373,80 @@ export function DashboardShell({
             </button>
           </div>
         </div>
+
+        {/* Centered notification dropdown — always visible within the viewport */}
+        {notifOpen && (
+          <div
+            ref={notifPanelRef}
+            className="absolute left-1/2 top-full z-[70] mt-2 w-[380px] max-w-[calc(100vw-20px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-ink-900/95 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.95),0_0_40px_-16px_rgba(59,140,255,0.45)] backdrop-blur-xl"
+          >
+            <span className="pointer-events-none absolute right-6 top-[-6px] h-3 w-3 rotate-45 border-l border-t border-white/15 bg-ink-900" />
+            <div className="flex items-center justify-between border-b border-white/[0.07] bg-gradient-to-r from-brand/10 via-transparent to-transparent px-4 py-3">
+              <div>
+                <p className="text-sm font-semibold text-white">Notifications</p>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                  {unread} unread
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                {unread > 0 && (
+                  <button
+                    type="button"
+                    onClick={markAllRead}
+                    title="Mark all read"
+                    className="flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] text-brand-bright transition hover:bg-brand/10"
+                  >
+                    <CheckCheck className="h-3.5 w-3.5" /> Mark all
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="max-h-[min(60vh,360px)] overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+                  <Bell className="h-7 w-7 text-slate-600" />
+                  <p className="mt-3 text-sm text-slate-400">You&apos;re all caught up</p>
+                  <p className="mt-1 text-xs text-slate-500">Important account updates will appear here.</p>
+                </div>
+              ) : (
+                notifications.slice(0, 12).map((n) => {
+                  const Icon = kindIcon(n.kind);
+                  return (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => openNotification(n)}
+                      className={`flex w-full items-start gap-3 border-b border-white/[0.04] px-4 py-3 text-left transition last:border-0 hover:bg-white/[0.04] ${
+                        !n.read_at ? "bg-brand/[0.055]" : ""
+                      }`}
+                    >
+                      <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${kindColor(n.kind)}`}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate text-xs font-semibold text-white">{n.title}</span>
+                          {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-bright" />}
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-relaxed text-slate-400">{n.body}</span>
+                        <span className="mt-1 block font-mono text-[10px] text-slate-600" suppressHydrationWarning>
+                          {timeAgo(n.created_at)}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+            <Link
+              href={mode === "admin" ? "/admin/notifications" : "/app/notifications"}
+              onClick={() => setNotifOpen(false)}
+              className="flex items-center justify-center gap-1.5 border-t border-white/[0.07] bg-white/[0.02] px-4 py-2.5 text-xs font-semibold text-brand-bright transition hover:bg-brand/10"
+            >
+              View all notifications <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
 
         {/* Announcement strip (controlled from admin) */}
         {announcement && !bannerDismissed && (

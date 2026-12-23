@@ -20,7 +20,7 @@ export default async function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
         <p className="eyebrow">Ledger</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Transactions</h1>
         <p className="mt-1 text-sm text-slate-400">Every credit and debit on your account, in one place.</p>

@@ -24,7 +24,7 @@ export default async function AdminEmailsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
         <p className="eyebrow">Transactional messaging</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Email flow &amp; templates</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-400">
@@ -40,7 +40,7 @@ export default async function AdminEmailsPage() {
           { label: "Templates", value: `${Object.keys(EMAIL_EVENTS).length} events` },
           { label: "Recent log entries", value: `${logs.length} (${sent} delivered)` },
         ].map((s) => (
-          <div key={s.label} className="neon-card p-5">
+          <div key={s.label} className="stat-tile neon-card p-5">
             <p className="text-[10px] uppercase tracking-widest text-slate-500">{s.label}</p>
             <p className="mt-2 truncate text-sm font-semibold text-white">{s.value}</p>
           </div>

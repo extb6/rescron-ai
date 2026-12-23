@@ -8,7 +8,8 @@ import { notifyAdmins, notifyAllUsers, notifyUser } from "@/lib/notify";
 import { sendEventEmail } from "@/lib/email";
 import { applyBonusRules, syncReferralLevel } from "@/lib/bonuses";
 import { money } from "@/lib/format";
-import { methodLabel } from "@/lib/market";
+import { paymentMethodLabel } from "@/lib/payment-methods";
+import { finalizeDeposit } from "@/lib/deposit-settle";
 import { FEATURE_BY_SLUG } from "@/lib/features";
 
 export type ActionState = { error?: string; success?: string };
@@ -30,116 +31,7 @@ export async function approveDepositAction(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
   const reviewNote = String(formData.get("note") || "").trim().slice(0, 160);
   if (!Number.isFinite(id)) return;
-
-  const result: {
-    userId: number;
-    amount: number;
-    method: string;
-    description: string;
-    referrerId: number | null;
-    firstDeposit: boolean;
-    pct: number;
-  } | null = await withTransaction(async (client) => {
-    const depRes = await client.query<{ id: number; user_id: number; amount: string; status: string; method: string }>(
-      "SELECT id, user_id, amount, status, method FROM deposits WHERE id = $1 FOR UPDATE",
-      [id],
-    );
-    const dep = depRes.rows[0];
-    if (!dep || dep.status !== "pending") return null;
-
-    const prior = await client.query<{ count: string }>(
-      "SELECT COUNT(*)::text AS count FROM deposits WHERE user_id = $1 AND status = 'completed'",
-      [dep.user_id],
-    );
-    const firstDeposit = Number(prior.rows[0].count) === 0;
-
-    await client.query("UPDATE deposits SET status = 'completed' WHERE id = $1", [id]);
-    await client.query("UPDATE users SET balance = balance + $1 WHERE id = $2", [dep.amount, dep.user_id]);
-    const description = reviewNote || `Deposit confirmed — ${methodLabel(dep.method)}`;
-    await client.query(
-      "INSERT INTO transactions (user_id, type, amount, description) VALUES ($1,'credit',$2,$3)",
-      [dep.user_id, dep.amount, description],
-    );
-
-    const userRes = await client.query<{ referred_by: number | null }>(
-      "SELECT referred_by FROM users WHERE id = $1",
-      [dep.user_id],
-    );
-    const settingsRes = await client.query<{ value: string }>("SELECT value FROM settings WHERE key = 'referral_pct'");
-    return {
-      userId: dep.user_id,
-      amount: Number(dep.amount),
-      method: dep.method,
-      description,
-      referrerId: userRes.rows[0]?.referred_by ?? null,
-      firstDeposit,
-      pct: Number(settingsRes.rows[0]?.value ?? 5),
-    };
-  });
-
-  if (!result) return;
-  const method = methodLabel(result.method);
-  await notifyUser(result.userId, {
-    kind: "wallet",
-    title: "Deposit approved",
-    body: `${money(result.amount)} via ${method} has been approved and credited to your balance.`,
-    link: "/app/transactions",
-    email: {
-      event: "deposit_approved",
-      headline: `${money(result.amount)} is now in your balance.`,
-      details: [
-        { label: "Amount", value: money(result.amount) },
-        { label: "Method", value: method },
-        { label: "Details", value: result.description },
-      ],
-    },
-  });
-  await applyBonusRules({
-    userId: result.userId,
-    featureSlug: "all",
-    triggerEvent: result.firstDeposit ? "first_deposit" : "deposit",
-    baseAmount: result.amount,
-    reference: `DEPOSIT-${id}`,
-  });
-
-  if (result.referrerId && result.firstDeposit && result.pct > 0) {
-    const bonus = Math.round(result.amount * (result.pct / 100) * 100) / 100;
-    if (bonus > 0) {
-      await sql(
-        `INSERT INTO bonus_rewards (user_id, category, feature_slug, title, description, amount, status, reference)
-         VALUES ($1,'referral','referrals',$2,$3,$4,'available',$5)`,
-        [
-          result.referrerId,
-          `${result.pct}% referral commission`,
-          `From your invited trader's first deposit`,
-          bonus.toFixed(2),
-          `REF-DEP-${id}`,
-        ],
-      );
-      await sql("UPDATE users SET bonus_balance = bonus_balance + $1 WHERE id = $2", [
-        bonus.toFixed(2),
-        result.referrerId,
-      ]);
-      await notifyUser(result.referrerId, {
-        kind: "bonus",
-        title: `${money(bonus)} referral bonus earned`,
-        body: `You earned ${money(bonus)} (${result.pct}% of your invited trader's first deposit). Transfer it to your available balance anytime.`,
-        link: "/app/referrals",
-        email: {
-          event: "referral_bonus",
-          headline: `${money(bonus)} added to your referral rewards.`,
-          details: [
-            { label: "Commission", value: `${result.pct}%` },
-            { label: "Amount", value: money(bonus) },
-            { label: "Source", value: "First approved deposit" },
-          ],
-        },
-      });
-      await syncReferralLevel(result.referrerId).catch(() => {});
-    }
-  }
-  revalidatePath("/admin");
-  revalidatePath("/app");
+  await finalizeDeposit(id, reviewNote);
 }
 
 export async function rejectDepositAction(formData: FormData): Promise<void> {
@@ -155,20 +47,21 @@ export async function rejectDepositAction(formData: FormData): Promise<void> {
     await notifyUser(res.rows[0].user_id, {
       kind: "wallet",
       title: "Deposit declined",
-      body: note || `Your ${money(Number(res.rows[0].amount))} ${methodLabel(res.rows[0].method)} deposit request was declined. Contact support if you need help.`,
+      body: note || `Your ${money(Number(res.rows[0].amount))} ${await paymentMethodLabel("deposit", res.rows[0].method)} deposit request was declined. Contact support if you need help.`,
       link: "/app/deposits",
       email: {
         event: "deposit_declined",
         headline: "Your deposit request was declined.",
         details: [
           { label: "Amount", value: money(Number(res.rows[0].amount)) },
-          { label: "Method", value: methodLabel(res.rows[0].method) },
+          { label: "Method", value: await paymentMethodLabel("deposit", res.rows[0].method) },
           ...(note ? [{ label: "Review note", value: note }] : []),
         ],
       },
     });
   }
   revalidatePath("/admin");
+  revalidatePath("/admin/deposits");
   revalidatePath("/app/deposits");
 }
 
@@ -184,18 +77,19 @@ export async function cancelDepositAdminAction(formData: FormData): Promise<void
     await notifyUser(res.rows[0].user_id, {
       kind: "wallet",
       title: "Deposit cancelled",
-      body: `Your ${money(Number(res.rows[0].amount))} ${methodLabel(res.rows[0].method)} deposit request was cancelled.`,
+      body: `Your ${money(Number(res.rows[0].amount))} ${await paymentMethodLabel("deposit", res.rows[0].method)} deposit request was cancelled.`,
       link: "/app/deposits",
       email: {
         event: "deposit_cancelled",
         details: [
           { label: "Amount", value: money(Number(res.rows[0].amount)) },
-          { label: "Method", value: methodLabel(res.rows[0].method) },
+          { label: "Method", value: await paymentMethodLabel("deposit", res.rows[0].method) },
         ],
       },
     });
   }
   revalidatePath("/admin");
+  revalidatePath("/admin/deposits");
 }
 
 export async function approveWithdrawalAction(formData: FormData): Promise<void> {
@@ -211,20 +105,21 @@ export async function approveWithdrawalAction(formData: FormData): Promise<void>
     await notifyUser(res.rows[0].user_id, {
       kind: "wallet",
       title: "Withdrawal approved",
-      body: `${money(Number(res.rows[0].amount))} via ${methodLabel(res.rows[0].method)} has been approved and sent to your wallet.`,
+      body: `${money(Number(res.rows[0].amount))} via ${await paymentMethodLabel("withdrawal", res.rows[0].method)} has been approved and sent to your wallet.`,
       link: "/app/withdrawals",
       email: {
         event: "withdrawal_approved",
         headline: `${money(Number(res.rows[0].amount))} is on its way.`,
         details: [
           { label: "Amount", value: money(Number(res.rows[0].amount)) },
-          { label: "Method", value: methodLabel(res.rows[0].method) },
+          { label: "Method", value: await paymentMethodLabel("withdrawal", res.rows[0].method) },
           ...(note ? [{ label: "Details", value: note }] : []),
         ],
       },
     });
   }
   revalidatePath("/admin");
+  revalidatePath("/admin/withdrawals");
   revalidatePath("/app/withdrawals");
 }
 
@@ -260,13 +155,14 @@ export async function rejectWithdrawalAction(formData: FormData): Promise<void> 
         headline: "Your withdrawal was declined.",
         details: [
           { label: "Amount returned", value: money(refunded.refund) },
-          { label: "Method", value: methodLabel(refunded.method) },
+          { label: "Method", value: await paymentMethodLabel("withdrawal", refunded.method) },
           ...(note ? [{ label: "Review note", value: note }] : []),
         ],
       },
     });
   }
   revalidatePath("/admin");
+  revalidatePath("/admin/withdrawals");
   revalidatePath("/app/withdrawals");
 }
 
@@ -300,12 +196,13 @@ export async function cancelWithdrawalAdminAction(formData: FormData): Promise<v
         event: "withdrawal_cancelled",
         details: [
           { label: "Amount returned", value: money(refunded.refund) },
-          { label: "Method", value: methodLabel(refunded.method) },
+          { label: "Method", value: await paymentMethodLabel("withdrawal", refunded.method) },
         ],
       },
     });
   }
   revalidatePath("/admin");
+  revalidatePath("/admin/withdrawals");
 }
 
 /* ---------- AI bots (admin plans) ---------- */

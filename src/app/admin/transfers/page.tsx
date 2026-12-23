@@ -33,7 +33,7 @@ export default async function AdminTransfersPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
           <p className="eyebrow">Internal payments</p>
           <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Funds transfers</h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -53,7 +53,7 @@ export default async function AdminTransfersPage() {
           { label: "24h limit", value: money(numSetting(settings, "transfer_daily_limit", 50000)) },
           { label: "Transfers", value: String(transfers.length) },
         ].map((s) => (
-          <div key={s.label} className="neon-card p-5">
+          <div key={s.label} className="stat-tile neon-card p-5">
             <p className="text-[10px] uppercase tracking-widest text-slate-500">{s.label}</p>
             <p className="mt-2 font-mono text-lg font-bold text-white num">{s.value}</p>
           </div>
@@ -61,15 +61,15 @@ export default async function AdminTransfersPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="neon-card p-5">
+        <div className="stat-tile neon-card p-5">
           <p className="text-[10px] uppercase tracking-widest text-slate-500">Transfer volume</p>
           <p className="mt-2 font-mono text-2xl font-bold text-neon-lime num">{money(volume)}</p>
         </div>
-        <div className="neon-card p-5">
+        <div className="stat-tile neon-card p-5">
           <p className="text-[10px] uppercase tracking-widest text-slate-500">Fees collected</p>
           <p className="mt-2 font-mono text-2xl font-bold text-brand-bright num">{money(fees)}</p>
         </div>
-        <div className="neon-card p-5">
+        <div className="stat-tile neon-card p-5">
           <p className="text-[10px] uppercase tracking-widest text-slate-500">Transfer status</p>
           <p className="mt-2 text-sm font-semibold text-white">{settings.transfers_enabled === "false" ? "Paused for users" : "Enabled"}</p>
         </div>

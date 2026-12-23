@@ -52,7 +52,7 @@ export default async function PlansPage({
     <div className="space-y-8">
       {!controls.plans_enabled && <PausedNotice feature="Feature plan activations" />}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
           <p className="eyebrow">Investment plans</p>
           <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Feature Plans</h1>
           <p className="mt-1 text-sm text-slate-400">

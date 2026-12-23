@@ -30,7 +30,7 @@ export default async function AdminTradingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
         <p className="eyebrow">Trading desk</p>
         <h1 className="mt-1 text-2xl font-bold text-white">Open positions</h1>
         <p className="mt-1 text-sm text-slate-400">
@@ -40,7 +40,7 @@ export default async function AdminTradingPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
-          <div key={c.label} className="neon-card p-4">
+          <div key={c.label} className="stat-tile neon-card p-4">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{c.label}</p>
               <c.icon className="h-3.5 w-3.5 text-slate-500" />

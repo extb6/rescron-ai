@@ -1,9 +1,27 @@
 import Link from "next/link";
-import { ArrowLeftRight, Bot, Check, CircleDollarSign, Clock, Gift, Mail, Megaphone, ShieldCheck, SlidersHorizontal, Users, Wallet, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bot,
+  CandlestickChart,
+  Check,
+  ChevronRight,
+  CircleDollarSign,
+  Clock,
+  CreditCard,
+  Gift,
+  Mail,
+  Megaphone,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 import { sql } from "@/lib/db";
 import { money, dateTime, statusColor, statusLabel } from "@/lib/format";
-import { methodLabel } from "@/lib/market";
 import { getReferralLevels } from "@/lib/bonuses";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import {
   approveDepositAction,
   approveWithdrawalAction,
@@ -14,6 +32,7 @@ import {
   toggleBotAction,
 } from "@/app/actions/admin";
 import { BotForm } from "@/components/admin/BotForm";
+import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
 import type { Bot as BotType, Deposit, Withdrawal } from "@/lib/types";
 
 export const metadata = { title: "Admin" };
@@ -58,18 +77,49 @@ export default async function AdminPage() {
   const bots = botsRes.rows;
   const pendingDeposits = deposits.filter((d) => d.status === "pending");
   const pendingWithdrawals = withdrawals.filter((w) => w.status === "pending");
+  const depLabels: Record<string, string> = Object.fromEntries(
+    await Promise.all(deposits.map(async (d) => [d.method, await paymentMethodLabel("deposit", d.method)])),
+  );
+  const wdrLabels: Record<string, string> = Object.fromEntries(
+    await Promise.all(withdrawals.map(async (w) => [w.method, await paymentMethodLabel("withdrawal", w.method)])),
+  );
+
+  const quickLinks = [
+    { href: "/admin/deposits", label: "Deposit methods", icon: CreditCard, badge: stats.pending_dep },
+    { href: "/admin/withdrawals", label: "Withdrawal methods", icon: Wallet, badge: stats.pending_wdr },
+    { href: "/admin/users", label: "Manage users", icon: Users },
+    { href: "/admin/plans", label: "Plans & bots", icon: SlidersHorizontal },
+    { href: "/admin/bonuses", label: "Bonuses", icon: Gift },
+    { href: "/admin/referrals", label: "Referral levels", icon: Users },
+    { href: "/admin/transfers", label: "Transfers", icon: ArrowLeftRight },
+    { href: "/admin/emails", label: "Email flow", icon: Mail },
+    { href: "/admin/trading", label: "Trading desk", icon: CandlestickChart },
+    { href: "/admin/notifications", label: "Broadcasts", icon: Megaphone },
+    { href: "/admin/controls", label: "User-end controls", icon: ShieldCheck },
+    { href: "/admin/settings", label: "Fees & limits", icon: SlidersHorizontal },
+  ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="eyebrow">Operations</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Admin Panel</h1>
-        <p className="mt-1 text-sm text-slate-400">Approve payouts, manage bots and monitor platform activity.</p>
-      </div>
+      <PageHeader
+        eyebrow="Operations command center"
+        title="Admin Panel"
+        description="Review deposits and payouts, configure payment methods, manage plans and keep a pulse on platform activity."
+        actions={
+          <>
+            <Link href="/admin/deposits" className="btn-ghost px-4 py-2.5 text-xs">
+              <CreditCard className="h-3.5 w-3.5" /> Deposit methods
+            </Link>
+            <Link href="/admin/withdrawals" className="btn-primary px-4 py-2.5 text-xs">
+              <Wallet className="h-3.5 w-3.5" /> Withdrawal methods
+            </Link>
+          </>
+        }
+      />
 
-      <section className="neon-card relative overflow-hidden border-brand/25 bg-gradient-to-br from-brand/15 via-ink-900 to-ink-900 p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/20 blur-3xl" />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <section className="dash-header relative overflow-hidden rounded-3xl border border-brand/25 p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-brand/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-bright">Admin treasury</p>
             <p className="mt-2 font-mono text-3xl font-bold text-white num sm:text-4xl">{money(Number(stats.balance))}</p>
@@ -78,151 +128,138 @@ export default async function AdminPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {[
-              { href: "/admin#deposits", label: "Approve deposits", icon: Check, badge: stats.pending_dep },
-              { href: "/admin#withdrawals", label: "Approve payouts", icon: Wallet, badge: stats.pending_wdr },
-              { href: "/admin/trading", label: "Trading desk", icon: SlidersHorizontal },
-              { href: "/admin/users", label: "Manage users", icon: Users },
-              { href: "/admin/notifications", label: "Broadcast", icon: Megaphone },
-              { href: "/admin/controls", label: "User-end controls", icon: ShieldCheck },
-              { href: "/admin/plans", label: "Plans", icon: SlidersHorizontal },
-              { href: "/admin/bonuses", label: "Bonuses", icon: Gift },
-              { href: "/admin/referrals", label: "Referral levels", icon: Users },
-              { href: "/admin/transfers", label: "Transfers", icon: ArrowLeftRight },
-              { href: "/admin/emails", label: "Email flow", icon: Mail },
-            ].map((a) => (
-              <Link key={a.label} href={a.href} className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-ink-950/70 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand/50 hover:text-white">
-                <a.icon className="h-3.5 w-3.5 text-brand-bright" />
-                {a.label}
-                {a.badge ? <span className="rounded-full bg-neon-amber/20 px-1.5 font-mono text-[10px] text-neon-amber">{a.badge}</span> : null}
-              </Link>
-            ))}
+            <Link href="/admin/deposits" className="inline-flex items-center gap-1.5 rounded-xl border border-neon-amber/25 bg-neon-amber/10 px-3 py-2 text-xs font-semibold text-neon-amber transition hover:bg-neon-amber/15">
+              <Check className="h-3.5 w-3.5" /> Approve deposits {stats.pending_dep ? `(${stats.pending_dep})` : ""}
+            </Link>
+            <Link href="/admin/withdrawals" className="inline-flex items-center gap-1.5 rounded-xl border border-neon-pink/25 bg-neon-pink/10 px-3 py-2 text-xs font-semibold text-neon-pink transition hover:bg-neon-pink/15">
+              <Wallet className="h-3.5 w-3.5" /> Approve payouts {stats.pending_wdr ? `(${stats.pending_wdr})` : ""}
+            </Link>
           </div>
         </div>
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-          { label: "Users", value: String(stats.users), icon: Users, accent: "text-neon-cyan" },
-          { label: "Total balances", value: money(Number(stats.balance)), icon: CircleDollarSign, accent: "text-neon-lime" },
-          { label: "Pending deposits", value: String(stats.pending_dep), icon: Clock, accent: "text-neon-amber" },
-          { label: "Pending withdrawals", value: String(stats.pending_wdr), icon: Wallet, accent: "text-neon-pink" },
-          { label: "Active bot positions", value: String(stats.active_bots), icon: Bot, accent: "text-neon-violet" },
-        ].map((s) => (
-          <div key={s.label} className="neon-card p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{s.label}</p>
-              <s.icon className={`h-4 w-4 ${s.accent}`} />
-            </div>
-            <p className="mt-2 font-mono text-xl font-bold text-white">{s.value}</p>
-          </div>
-        ))}
+        <StatTile label="Users" value={String(stats.users)} icon={Users} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" />
+        <StatTile label="Total balances" value={money(Number(stats.balance))} icon={CircleDollarSign} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" />
+        <StatTile label="Pending deposits" value={String(stats.pending_dep)} icon={Clock} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" />
+        <StatTile label="Pending withdrawals" value={String(stats.pending_wdr)} icon={Wallet} accent="text-neon-pink" ring="border-neon-pink/25 bg-neon-pink/10" />
+        <StatTile label="Active bot positions" value={String(stats.active_bots)} icon={Bot} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" />
       </div>
 
+      <Panel title="Operations modules" subtitle="Jump straight to any control surface." icon={SlidersHorizontal}>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {quickLinks.map((a) => (
+            <Link key={a.label} href={a.href} className="dash-tile">
+              <span className="flex items-center gap-2.5">
+                <a.icon className="h-4 w-4 text-brand-bright" />
+                <span className="text-xs font-semibold text-slate-200">{a.label}</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                {a.badge ? <span className="rounded-full bg-neon-amber/20 px-1.5 font-mono text-[10px] text-neon-amber">{a.badge}</span> : null}
+                <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </Panel>
+
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
-        <section id="deposits" className="neon-card">
-          <h2 className="text-sm font-semibold text-white">Pending deposits</h2>
+        <Panel
+          id="deposits"
+          title="Pending deposits"
+          subtitle="Approve or decline incoming deposit requests."
+          icon={Clock}
+          action={<Link href="/admin/deposits" className="text-xs text-neon-cyan hover:underline">Manage methods →</Link>}
+        >
           {pendingDeposits.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">No deposits awaiting review.</p>
+            <EmptyState icon={Check} title="No deposits awaiting review" description="New requests will appear here." />
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               {pendingDeposits.map((d) => (
-                <div key={d.id} className="rounded-xl border border-neon-amber/25 bg-neon-amber/5 p-4">
+                <div key={d.id} className="rounded-xl border border-neon-amber/25 bg-neon-amber/[0.05] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-mono text-xs text-slate-400">{d.ref} · {d.user_email}</p>
                       <p className="mt-1 text-sm font-semibold text-white">
-                        {money(d.amount)} <span className="font-normal text-slate-400">· {methodLabel(d.method)}</span>
+                        {money(d.amount)} <span className="font-normal text-slate-400">· {depLabels[d.method] ?? d.method}</span>
                       </p>
                       <p className="mt-1 break-all font-mono text-[10px] text-slate-500">{d.address}</p>
                     </div>
-                    <div className="w-full space-y-2">
-                      <input
-                        name="note"
-                        form={`dep-${d.id}`}
-                        placeholder="Review note (shown as the transaction description, e.g. Deposit)"
-                        className="input py-2 text-xs"
-                      />
-                      <div className="flex flex-wrap gap-2">
-                        <form id={`dep-${d.id}`} action={approveDepositAction}>
-                          <input type="hidden" name="id" value={d.id} />
-                          <button type="submit" className="btn-primary px-3 py-2 text-xs">
-                            <Check className="h-3.5 w-3.5" /> Approve
-                          </button>
-                        </form>
-                        <form action={rejectDepositAction}>
-                          <input type="hidden" name="id" value={d.id} />
-                          <button type="submit" className="btn-danger px-3 py-2 text-xs">
-                            <X className="h-3.5 w-3.5" /> Decline
-                          </button>
-                        </form>
-                        <form action={cancelDepositAdminAction}>
-                          <input type="hidden" name="id" value={d.id} />
-                          <button type="submit" className="btn-ghost px-3 py-2 text-xs">Cancel</button>
-                        </form>
-                      </div>
+                    <span className="badge border-neon-amber/30 bg-neon-amber/10 text-neon-amber">Pending</span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    <input name="note" form={`dep-${d.id}`} placeholder="Review note (shown as the credit description)" className="input py-2 text-xs" />
+                    <div className="flex flex-wrap gap-2">
+                      <form id={`dep-${d.id}`} action={approveDepositAction}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <button type="submit" className="btn-primary px-3 py-2 text-xs"><Check className="h-3.5 w-3.5" /> Approve</button>
+                      </form>
+                      <form action={rejectDepositAction}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <button type="submit" className="btn-danger px-3 py-2 text-xs"><X className="h-3.5 w-3.5" /> Decline</button>
+                      </form>
+                      <form action={cancelDepositAdminAction}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <button type="submit" className="btn-ghost px-3 py-2 text-xs">Cancel</button>
+                      </form>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </section>
+        </Panel>
 
-        <section id="withdrawals" className="neon-card">
-          <h2 className="text-sm font-semibold text-white">Pending withdrawals</h2>
+        <Panel
+          id="withdrawals"
+          title="Pending withdrawals"
+          subtitle="Verify destination details before approving."
+          icon={Wallet}
+          action={<Link href="/admin/withdrawals" className="text-xs text-neon-cyan hover:underline">Manage methods →</Link>}
+        >
           {pendingWithdrawals.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">No withdrawals awaiting review.</p>
+            <EmptyState icon={Check} title="No withdrawals awaiting review" description="New payout requests will appear here." />
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               {pendingWithdrawals.map((w) => (
-                <div key={w.id} className="rounded-xl border border-neon-pink/25 bg-neon-pink/5 p-4">
+                <div key={w.id} className="rounded-xl border border-neon-pink/25 bg-neon-pink/[0.05] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-mono text-xs text-slate-400">{w.ref} · {w.user_email}</p>
                       <p className="mt-1 text-sm font-semibold text-white">
-                        {money(w.amount)} <span className="font-normal text-slate-400">· {methodLabel(w.method)} · fee {money(w.fee)}</span>
+                        {money(w.amount)} <span className="font-normal text-slate-400">· {wdrLabels[w.method] ?? w.method} · fee {money(w.fee)}</span>
                       </p>
                       <p className="mt-1 break-all font-mono text-[10px] text-slate-500">{w.address}</p>
                     </div>
-                    <div className="w-full space-y-2">
-                      <input
-                        name="note"
-                        form={`wdr-${w.id}`}
-                        placeholder="Review note (visible in email, e.g. Approved)"
-                        className="input py-2 text-xs"
-                      />
-                      <div className="flex flex-wrap gap-2">
-                        <form id={`wdr-${w.id}`} action={approveWithdrawalAction}>
-                          <input type="hidden" name="id" value={w.id} />
-                          <button type="submit" className="btn-primary px-3 py-2 text-xs">
-                            <Check className="h-3.5 w-3.5" /> Approve
-                          </button>
-                        </form>
-                        <form action={rejectWithdrawalAction}>
-                          <input type="hidden" name="id" value={w.id} />
-                          <button type="submit" className="btn-danger px-3 py-2 text-xs">
-                            <X className="h-3.5 w-3.5" /> Decline
-                          </button>
-                        </form>
-                        <form action={cancelWithdrawalAdminAction}>
-                          <input type="hidden" name="id" value={w.id} />
-                          <button type="submit" className="btn-ghost px-3 py-2 text-xs">Cancel</button>
-                        </form>
-                      </div>
+                    <span className="badge border-neon-pink/30 bg-neon-pink/10 text-neon-pink">Pending</span>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    <input name="note" form={`wdr-${w.id}`} placeholder="Review note (included in confirmation email)" className="input py-2 text-xs" />
+                    <div className="flex flex-wrap gap-2">
+                      <form id={`wdr-${w.id}`} action={approveWithdrawalAction}>
+                        <input type="hidden" name="id" value={w.id} />
+                        <button type="submit" className="btn-primary px-3 py-2 text-xs"><Check className="h-3.5 w-3.5" /> Approve</button>
+                      </form>
+                      <form action={rejectWithdrawalAction}>
+                        <input type="hidden" name="id" value={w.id} />
+                        <button type="submit" className="btn-danger px-3 py-2 text-xs"><X className="h-3.5 w-3.5" /> Decline</button>
+                      </form>
+                      <form action={cancelWithdrawalAdminAction}>
+                        <input type="hidden" name="id" value={w.id} />
+                        <button type="submit" className="btn-ghost px-3 py-2 text-xs">Cancel</button>
+                      </form>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </section>
+        </Panel>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <section className="neon-card min-w-0 overflow-hidden">
-          <h2 className="text-sm font-semibold text-white">AI bots</h2>
-          <div className="mt-4 overflow-x-auto no-scrollbar">
+        <Panel title="AI bots" subtitle="Live strategies and referral-level unlock gates." icon={Bot}>
+          <div className="overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[620px] text-left text-sm">
               <thead>
                 <tr className="border-b border-white/5 font-mono text-[10px] uppercase tracking-widest text-slate-500">
@@ -269,11 +306,10 @@ export default async function AdminPage() {
               <BotForm levels={levels.map((l) => ({ level: l.level, name: l.name }))} />
             </div>
           </div>
-        </section>
+        </Panel>
 
-        <section className="neon-card min-w-0 overflow-hidden">
-          <h2 className="text-sm font-semibold text-white">Recent users</h2>
-          <div className="mt-4 overflow-x-auto no-scrollbar">
+        <Panel title="Recent users" subtitle="Latest registered accounts." icon={Users}>
+          <div className="overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[420px] text-left text-sm">
               <thead>
                 <tr className="border-b border-white/5 font-mono text-[10px] uppercase tracking-widest text-slate-500">
@@ -300,12 +336,11 @@ export default async function AdminPage() {
               </tbody>
             </table>
           </div>
-        </section>
+        </Panel>
       </div>
 
-      <section className="neon-card min-w-0 overflow-hidden">
-        <h2 className="text-sm font-semibold text-white">Latest deposits &amp; withdrawals</h2>
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
+      <Panel title="Latest deposits &amp; withdrawals" subtitle="Most recent wallet activity across the platform." icon={ArrowUpRight}>
+        <div className="grid gap-6 lg:grid-cols-2">
           <div className="overflow-x-auto no-scrollbar">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">Deposits</p>
             <table className="w-full min-w-[420px] text-left text-xs">
@@ -337,7 +372,7 @@ export default async function AdminPage() {
             </table>
           </div>
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }

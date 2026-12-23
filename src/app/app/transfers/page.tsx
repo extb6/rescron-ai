@@ -33,7 +33,7 @@ export default async function TransfersPage() {
   return (
     <div className="space-y-6">
       {!controls.transfers_enabled && <PausedNotice feature="Internal transfers" />}
-      <div>
+      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
         <p className="eyebrow">P2P transfers</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Internal Transfers</h1>
         <p className="mt-1 text-sm text-slate-400">Send funds instantly to another Rescron AI trader account.</p>
@@ -45,7 +45,7 @@ export default async function TransfersPage() {
           ["Per transfer", `${money(min)} – ${money(max)}`],
           ["24-hour limit", money(dailyLimit)],
         ].map(([l, v]) => (
-          <div key={l} className="neon-card p-4">
+          <div key={l} className="stat-tile neon-card p-4">
             <p className="text-[10px] uppercase tracking-widest text-slate-500">{l}</p>
             <p className="mt-1 font-mono text-lg font-bold text-white num">{v}</p>
           </div>

@@ -52,7 +52,7 @@ export default async function PortfolioPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
+        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
           <p className="eyebrow">Portfolio</p>
           <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
             Your <span className="neon-text">exposure</span>
@@ -68,7 +68,7 @@ export default async function PortfolioPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
-          <div key={c.label} className="neon-card p-4">
+          <div key={c.label} className="stat-tile neon-card p-4">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{c.label}</p>
               <c.icon className="h-3.5 w-3.5 text-slate-500" />
@@ -81,7 +81,7 @@ export default async function PortfolioPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
         {/* Allocation */}
-        <div className="neon-card p-5">
+        <div className="stat-tile neon-card p-5">
           <h2 className="text-sm font-semibold text-white">Allocation by asset class</h2>
           <p className="mt-1 text-xs text-slate-500">Share of margin currently locked in open positions.</p>
 

@@ -36,7 +36,7 @@ export default async function AdminReferralsPage({
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
         <p className="eyebrow">Affiliate program</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Referral levels &amp; rewards</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-400">
@@ -51,7 +51,7 @@ export default async function AdminReferralsPage({
           { label: "Referral rewards issued", value: money(Number(totals.total_earned)) },
           { label: "First-deposit commission", value: `${settings.referral_pct || "5"}%` },
         ].map((s) => (
-          <div key={s.label} className="neon-card p-5">
+          <div key={s.label} className="stat-tile neon-card p-5">
             <p className="text-[10px] uppercase tracking-widest text-slate-500">{s.label}</p>
             <p className="mt-2 font-mono text-2xl font-bold text-white num">{s.value}</p>
           </div>

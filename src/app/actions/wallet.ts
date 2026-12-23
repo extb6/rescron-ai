@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
-import { DEPOSIT_METHODS, methodAddress, methodLabel } from "@/lib/market";
+import { getPaymentMethods, paymentMethodLabel, methodDisplayName } from "@/lib/payment-methods";
+import { finalizeDeposit } from "@/lib/deposit-settle";
 import { getSettings, numSetting } from "@/lib/settings";
 import { money } from "@/lib/format";
 import { getControls } from "@/lib/controls";
@@ -20,31 +21,46 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
   const user = await requireUser();
   const controls = await getControls();
   if (!controls.deposits_enabled) return { error: "Deposits are temporarily paused. Please try again later." };
-  const method = String(formData.get("method") || "");
+  const slug = String(formData.get("method") || "").trim();
   const amount = Number(formData.get("amount"));
-  if (!DEPOSIT_METHODS.some((m) => m.id === method)) return { error: "Choose a valid payment method." };
+  const methods = await getPaymentMethods("deposit");
+  const method = methods.find((m) => m.slug === slug);
+  if (!method) return { error: "Choose a valid deposit method." };
   const settings = await getSettings();
-  const minDeposit = numSetting(settings, "deposit_min", 10);
-  if (!Number.isFinite(amount) || amount < minDeposit) return { error: `Minimum deposit is $${minDeposit}.` };
-  if (amount > 100000) return { error: "Maximum single deposit is $100,000." };
+  const minDeposit = Math.max(numSetting(settings, "deposit_min", 10), method.min_amount);
+  const maxDeposit = Math.min(method.max_amount, 100000);
+  if (!Number.isFinite(amount) || amount < minDeposit) return { error: `Minimum deposit is $${minDeposit.toFixed(2)}.` };
+  if (amount > maxDeposit) return { error: `Maximum deposit is $${maxDeposit.toFixed(2)}.` };
 
+  const fee = Math.round(amount * (method.fee_pct / 100) * 100) / 100;
+  const label = methodDisplayName(method, slug);
+  const details = method.details;
   const reference = ref("DEP");
-  await sql(
+  const ins = await sql<{ id: number }>(
     `INSERT INTO deposits (user_id, ref, method, amount, fee, status, address)
-     VALUES ($1,$2,$3,$4,0,'pending',$5)`,
-    [user.id, reference, method, amount.toFixed(2), methodAddress(method)],
+     VALUES ($1,$2,$3,$4,$5,'pending',$6) RETURNING id`,
+    [user.id, reference, slug, amount.toFixed(2), fee.toFixed(2), details],
   );
+  const depositId = ins.rows[0].id;
+
+  if (method.processing === "automatic" && method.auto_approve) {
+    await finalizeDeposit(depositId, "");
+    return {
+      success: `${money(amount)} deposit via ${label} (${reference}) was credited to your balance.`,
+    };
+  }
+
   await notifyUser(user.id, {
     kind: "wallet",
     title: "Deposit request submitted",
-    body: `${money(amount)} via ${methodLabel(method)} (${reference}) is awaiting confirmation. You'll be emailed once it is approved.`,
+    body: `${money(amount)} via ${label} (${reference}) is awaiting confirmation. You'll be emailed once it is approved.`,
     link: "/app/deposits",
   });
   await notifyAdmins({
     kind: "wallet",
     title: "New deposit awaiting review",
-    body: `${user.name} (${user.email}) submitted ${money(amount)} via ${methodLabel(method)} — ${reference}.`,
-    link: "/admin",
+    body: `${user.name} (${user.email}) submitted ${money(amount)} via ${label} — ${reference}.`,
+    link: "/admin/deposits",
   });
   // Deposit request goes to the operations inbox; the user is emailed only after approval.
   await sendAdminEmail({
@@ -55,15 +71,15 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
       { label: "Reference", value: reference },
       { label: "Member", value: `${user.name} (@${user.username})` },
       { label: "Amount", value: money(amount) },
-      { label: "Method", value: methodLabel(method) },
-      { label: "Deposit address", value: methodAddress(method) },
+      { label: "Method", value: label },
+      { label: "Deposit details", value: details },
     ],
-    ctaHref: "/admin",
+    ctaHref: "/admin/deposits",
   });
   revalidatePath("/app/deposits");
   revalidatePath("/app");
   return {
-    success: `Deposit ${reference} created for ${methodLabel(method)}. Send exactly $${amount.toFixed(2)} to the address shown, then wait for confirmation.`,
+    success: `Deposit ${reference} created for ${label}. ${method.instructions || `Send exactly $${amount.toFixed(2)} to the details shown, then wait for confirmation.`}`,
   };
 }
 
@@ -80,14 +96,14 @@ export async function cancelDepositAction(formData: FormData): Promise<void> {
     await notifyUser(user.id, {
       kind: "wallet",
       title: "Deposit cancelled",
-      body: `${money(Number(d.amount))} ${methodLabel(d.method)} request ${d.ref} was cancelled.`,
+      body: `${money(Number(d.amount))} ${await paymentMethodLabel("deposit", d.method)} request ${d.ref} was cancelled.`,
       link: "/app/deposits",
       email: {
         event: "deposit_cancelled",
         details: [
           { label: "Reference", value: d.ref },
           { label: "Amount", value: money(Number(d.amount)) },
-          { label: "Method", value: methodLabel(d.method) },
+          { label: "Method", value: await paymentMethodLabel("deposit", d.method) },
         ],
       },
     });
@@ -100,18 +116,24 @@ export async function createWithdrawalAction(_prev: ActionState, formData: FormD
   const user = await requireUser();
   const controls = await getControls();
   if (!controls.withdrawals_enabled) return { error: "Withdrawals are temporarily paused. Please try again later." };
-  const method = String(formData.get("method") || "");
+  const slug = String(formData.get("method") || "").trim();
   const address = String(formData.get("address") || "").trim();
   const amount = Number(formData.get("amount"));
-  if (!DEPOSIT_METHODS.some((m) => m.id === method)) return { error: "Choose a valid withdrawal method." };
-  if (address.length < 12) return { error: "Enter a valid wallet address." };
+  const methods = await getPaymentMethods("withdrawal");
+  const method = methods.find((m) => m.slug === slug);
+  if (!method) return { error: "Choose a valid withdrawal method." };
+  if (address.length < 6) return { error: "Enter valid destination details." };
   const settings = await getSettings();
-  const minWithdraw = numSetting(settings, "withdraw_min", 20);
-  const feePct = numSetting(settings, "withdraw_fee_pct", 1);
-  if (!Number.isFinite(amount) || amount < minWithdraw) return { error: `Minimum withdrawal is $${minWithdraw}.` };
+  const minWithdraw = Math.max(numSetting(settings, "withdraw_min", 20), method.min_amount);
+  const maxWithdraw = Math.min(method.max_amount, 100000);
+  const feePct = numSetting(settings, "withdraw_fee_pct", 1) + method.fee_pct;
+  if (!Number.isFinite(amount) || amount < minWithdraw) return { error: `Minimum withdrawal is $${minWithdraw.toFixed(2)}.` };
+  if (amount > maxWithdraw) return { error: `Maximum withdrawal is $${maxWithdraw.toFixed(2)}.` };
 
   const fee = Math.round(amount * (feePct / 100) * 100) / 100;
   const total = amount + fee;
+  const label = methodDisplayName(method, slug);
+  const instant = method.processing === "automatic" && method.auto_approve;
   const reference = ref("WDR");
   try {
     await withTransaction(async (client) => {
@@ -121,44 +143,66 @@ export async function createWithdrawalAction(_prev: ActionState, formData: FormD
       await client.query("UPDATE users SET balance = balance - $1 WHERE id = $2", [total.toFixed(2), user.id]);
       await client.query(
         `INSERT INTO withdrawals (user_id, ref, method, address, amount, fee, status)
-         VALUES ($1,$2,$3,$4,$5,$6,'pending')`,
-        [user.id, reference, method, address, amount.toFixed(2), fee.toFixed(2)],
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [user.id, reference, slug, address, amount.toFixed(2), fee.toFixed(2), instant ? "completed" : "pending"],
       );
       await client.query(
         `INSERT INTO transactions (user_id, type, amount, description)
          VALUES ($1,'debit',$2,$3)`,
-        [user.id, total.toFixed(2), `Withdrawal request — ${methodLabel(method)}`],
+        [user.id, total.toFixed(2), `Withdrawal request — ${label}`],
       );
     });
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Withdrawal failed." };
   }
+  if (instant) {
+    await notifyUser(user.id, {
+      kind: "wallet",
+      title: "Withdrawal approved",
+      body: `${money(amount)} via ${label} has been approved and sent to your destination. Fee ${money(fee)}.`,
+      link: "/app/withdrawals",
+      email: {
+        event: "withdrawal_approved",
+        headline: `${money(amount)} is on its way.`,
+        details: [
+          { label: "Amount", value: money(amount) },
+          { label: "Fee", value: money(fee) },
+          { label: "Method", value: label },
+          { label: "Destination", value: address },
+        ],
+      },
+    });
+    revalidatePath("/app/withdrawals");
+    revalidatePath("/admin/withdrawals");
+    revalidatePath("/app");
+    return { success: `Withdrawal ${reference} of ${money(amount)} via ${label} was processed.` };
+  }
   await notifyUser(user.id, {
     kind: "wallet",
     title: "Withdrawal request submitted",
-    body: `${money(amount)} via ${methodLabel(method)} is pending review. Network fee ${money(fee)}. You'll be emailed once it is approved.`,
+    body: `${money(amount)} via ${label} is pending review. Network fee ${money(fee)}. You'll be emailed once it is approved.`,
     link: "/app/withdrawals",
   });
   await notifyAdmins({
     kind: "wallet",
     title: "New withdrawal awaiting review",
-    body: `${user.name} (${user.email}) requested ${money(amount)} via ${methodLabel(method)} — ${reference}.`,
-    link: "/admin",
+    body: `${user.name} (${user.email}) requested ${money(amount)} via ${label} — ${reference}.`,
+    link: "/admin/withdrawals",
   });
   // Withdrawal confirmation goes to the user only when approved; request goes to operations inbox.
   await sendAdminEmail({
     event: "withdrawal_request_admin",
     headline: `${money(amount)} withdrawal request received.`,
-    message: `${user.name} (@${user.username}, ${user.email}) requested a payout. Verify the destination wallet before approving.`,
+    message: `${user.name} (@${user.username}, ${user.email}) requested a payout. Verify the destination before approving.`,
     details: [
       { label: "Reference", value: reference },
       { label: "Member", value: `${user.name} (@${user.username})` },
       { label: "Amount", value: money(amount) },
       { label: "Fee", value: money(fee) },
-      { label: "Method", value: methodLabel(method) },
+      { label: "Method", value: label },
       { label: "Destination", value: address },
     ],
-    ctaHref: "/admin",
+    ctaHref: "/admin/withdrawals",
   });
   revalidatePath("/app/withdrawals");
   revalidatePath("/app");
@@ -196,7 +240,7 @@ export async function cancelWithdrawalAction(formData: FormData): Promise<void> 
         details: [
           { label: "Reference", value: cancelled.ref },
           { label: "Amount returned", value: money(cancelled.amount) },
-          { label: "Method", value: methodLabel(cancelled.method) },
+          { label: "Method", value: await paymentMethodLabel("withdrawal", cancelled.method) },
         ],
       },
     });

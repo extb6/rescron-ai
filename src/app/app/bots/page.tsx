@@ -49,7 +49,7 @@ export default async function BotsPage() {
     <div className="space-y-8">
       {!controls.bots_enabled && <PausedNotice feature="AI portfolio activations" />}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
           <p className="eyebrow">AI Portfolios</p>
           <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">My AI Bots</h1>
           <p className="mt-1 text-sm text-slate-400">

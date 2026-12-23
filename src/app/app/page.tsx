@@ -1,14 +1,18 @@
 import Link from "next/link";
 import {
   ArrowDownToLine,
-  CandlestickChart,
+  ArrowLeftRight,
   ArrowUpRight,
+  Bell,
   Bot,
+  CandlestickChart,
   ChevronRight,
   CircleDollarSign,
-  Gift,
   Clock,
+  Gift,
+  LifeBuoy,
   RefreshCw,
+  Settings2,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -20,7 +24,7 @@ import { getBonusSummary, getUserReferralLevel } from "@/lib/bonuses";
 import { ProfitChart } from "@/components/app/ProfitChart";
 import { syncProfitsAction } from "@/app/actions/bots";
 import { getNotifications } from "@/lib/notify";
-import { Bell, Settings2, LifeBuoy, ArrowLeftRight } from "lucide-react";
+import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -87,48 +91,36 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
-            Welcome back, <span className="neon-text">{user.name.split(" ")[0]}</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">Here&apos;s how your AI portfolios are performing.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <form action={syncProfitsAction}>
-            <button type="submit" className="btn-ghost px-4 py-2.5 text-xs">
-              <RefreshCw className="h-3.5 w-3.5" /> Sync profits
-            </button>
-          </form>
-          <Link href="/app/bots" className="btn-primary px-4 py-2.5 text-xs">
-            <Bot className="h-3.5 w-3.5" /> Activate a bot
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Command center"
+        title={`Welcome back, ${user.name.split(" ")[0]}`}
+        description="Track your wallets, AI portfolios, rewards and market activity from one place."
+        actions={
+          <>
+            <form action={syncProfitsAction}>
+              <button type="submit" className="btn-ghost px-4 py-2.5 text-xs">
+                <RefreshCw className="h-3.5 w-3.5" /> Sync profits
+              </button>
+            </form>
+            <Link href="/app/deposits" className="btn-ghost px-4 py-2.5 text-xs">
+              <ArrowDownToLine className="h-3.5 w-3.5" /> Deposit
+            </Link>
+            <Link href="/app/bots" className="btn-primary px-4 py-2.5 text-xs">
+              <Bot className="h-3.5 w-3.5" /> Activate a bot
+            </Link>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Available balance", value: money(stats.balance), icon: Wallet, accent: "text-neon-violet", sub: "Withdrawable anytime" },
-          { label: "Total profit earned", value: money(stats.total_profit), icon: TrendingUp, accent: "text-neon-lime", sub: "Since joining" },
-          { label: "Active capital", value: money(stats.active_capital), icon: CircleDollarSign, accent: "text-neon-cyan", sub: "Working in bots" },
-          { label: "Active bots", value: String(stats.active_bots), icon: Bot, accent: "text-neon-amber", sub: "Running 24/7" },
-        ].map((s) => (
-          <div key={s.label} className="neon-card">
-            <div className="flex items-start justify-between">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{s.label}</p>
-              <span className={`flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-black/40 ${s.accent}`}>
-                <s.icon className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-3 font-mono text-2xl font-bold text-white">{s.value}</p>
-            <p className="mt-1 text-xs text-slate-500">{s.sub}</p>
-          </div>
-        ))}
+        <StatTile label="Available balance" value={money(stats.balance)} icon={Wallet} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub="Withdrawable anytime" />
+        <StatTile label="Total profit earned" value={money(stats.total_profit)} icon={TrendingUp} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="Since joining" />
+        <StatTile label="Active capital" value={money(stats.active_capital)} icon={CircleDollarSign} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Working in bots" />
+        <StatTile label="Active bots" value={String(stats.active_bots)} icon={Bot} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" sub="Running 24/7" />
       </div>
 
-      <section className="neon-card relative overflow-hidden border-neon-violet/25 bg-gradient-to-r from-neon-violet/[0.12] via-ink-900 to-brand/[0.08] p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-neon-violet/20 blur-3xl" />
+      <section className="neon-card relative overflow-hidden border-neon-violet/25 bg-gradient-to-r from-neon-violet/[0.13] via-ink-900 to-brand/[0.1] p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-neon-violet/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-neon-violet/30 bg-neon-violet/15 text-neon-violet">
@@ -161,7 +153,7 @@ export default async function DashboardPage() {
 
       <Link
         href="/app/trade"
-        className="neon-card group flex flex-col items-start justify-between gap-4 border-brand/20 bg-gradient-to-r from-brand/10 via-ink-900 to-ink-900 p-5 sm:flex-row sm:items-center"
+        className="neon-card group flex flex-col items-start justify-between gap-4 border-brand/25 bg-gradient-to-r from-brand/12 via-ink-900 to-ink-900 p-5 sm:flex-row sm:items-center"
       >
         <div className="flex items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand/30 bg-brand/15 text-brand-bright">
@@ -180,30 +172,20 @@ export default async function DashboardPage() {
       </Link>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="neon-card">
+        <Panel title="Earnings performance" subtitle="Daily compounding returns over the last 14 days." icon={TrendingUp}>
           <ProfitChart data={chartData} />
-        </div>
+        </Panel>
 
-        <div className="neon-card min-w-0 flex flex-col">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Active positions</h2>
-            <Link href="/app/bots" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">
-              Manage <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
+        <Panel
+          title="Active positions"
+          subtitle="Your running AI portfolios."
+          icon={Bot}
+          action={<Link href="/app/bots" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">Manage <ChevronRight className="h-3.5 w-3.5" /></Link>}
+        >
           {acts.length === 0 ? (
-            <div className="mt-8 flex flex-1 flex-col items-center justify-center text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-400">
-                <Bot className="h-5 w-5" />
-              </span>
-              <p className="mt-3 text-sm text-slate-400">No bots activated yet.</p>
-              <Link href="/app/bots" className="btn-primary mt-4 px-4 py-2 text-xs">
-                Browse AI portfolios
-              </Link>
-            </div>
+            <EmptyState icon={Bot} title="No bots activated yet" description="Launch an AI portfolio to start earning daily returns." action={<Link href="/app/bots" className="btn-primary px-4 py-2 text-xs">Browse AI portfolios</Link>} />
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="space-y-3">
               {acts.map((a) => {
                 const active = a.status === "active";
                 const prog = progressPct(a.created_at, a.expires_at);
@@ -234,23 +216,22 @@ export default async function DashboardPage() {
               })}
             </div>
           )}
-        </div>
+        </Panel>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="neon-card">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Recent transactions</h2>
-            <Link href="/app/transactions" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">
-              View all <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+        <Panel
+          title="Recent transactions"
+          subtitle="Latest credits and debits on your account."
+          icon={ArrowLeftRight}
+          action={<Link href="/app/transactions" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">View all <ChevronRight className="h-3.5 w-3.5" /></Link>}
+        >
           {txs.length === 0 ? (
-            <p className="mt-6 text-sm text-slate-500">No transactions yet. Make a deposit to get started.</p>
+            <EmptyState icon={ArrowLeftRight} title="No transactions yet" description="Make a deposit to get started." />
           ) : (
-            <div className="mt-3 divide-y divide-white/5">
+            <div className="divide-y divide-white/5">
               {txs.map((t) => (
-                <div key={t.id} className="flex items-center justify-between gap-3 py-3">
+                <div key={t.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
@@ -274,22 +255,21 @@ export default async function DashboardPage() {
               ))}
             </div>
           )}
-        </div>
+        </Panel>
 
-        <div className="neon-card">
-          <h2 className="text-sm font-semibold text-white">Quick actions</h2>
-          <div className="mt-4 grid gap-2.5">
+        <Panel title="Quick actions" subtitle="Everything you need in one tap." icon={Settings2}>
+          <div className="grid grid-cols-1 gap-2.5">
             {[
-              { href: "/app/deposits", label: "Deposit funds", sub: "USDT, BTC, ETH, USDC", icon: ArrowDownToLine, color: "text-neon-cyan" },
+              { href: "/app/deposits", label: "Deposit funds", sub: "Crypto & bank deposit methods", icon: ArrowDownToLine, color: "text-neon-cyan" },
               { href: "/app/withdrawals", label: "Request withdrawal", sub: "Fast review & email confirmation", icon: Wallet, color: "text-neon-violet" },
               { href: "/app/transfers", label: "Internal transfer", sub: "Send to another member", icon: ArrowLeftRight, color: "text-neon-cyan" },
-              { href: "/app/settings", label: "Account settings", sub: "Security, alerts & preferences", icon: Settings2, color: "text-neon-amber" },
-              { href: "/app/help", label: "Help & support", sub: "FAQs and support tickets", icon: LifeBuoy, color: "text-neon-lime" },
-              { href: "/app/plans", label: "Feature plans", sub: "Activate plans across all features", icon: CircleDollarSign, color: "text-neon-cyan" },
+              { href: "/app/plans", label: "Feature plans", sub: "Activate plans across all features", icon: CircleDollarSign, color: "text-neon-amber" },
               { href: "/app/bonuses", label: "Bonuses & rewards", sub: "Claim rewards to available balance", icon: Gift, color: "text-neon-violet" },
-              { href: "/app/referrals", label: "Invite & earn", sub: "Share your referral link", icon: CircleDollarSign, color: "text-neon-lime" },
+              { href: "/app/referrals", label: "Invite & earn", sub: "Share your referral link", icon: TrendingUp, color: "text-neon-lime" },
+              { href: "/app/settings", label: "Account settings", sub: "Security, alerts & preferences", icon: Settings2, color: "text-brand-bright" },
+              { href: "/app/help", label: "Help & support", sub: "FAQs and support tickets", icon: LifeBuoy, color: "text-neon-lime" },
             ].map((a) => (
-              <Link key={a.href} href={a.href} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-3 transition hover:border-neon-violet/40 hover:bg-white/[0.04]">
+              <Link key={a.href} href={a.href} className="dash-tile">
                 <span className="flex items-center gap-3">
                   <a.icon className={`h-4 w-4 ${a.color}`} />
                   <span>
@@ -304,24 +284,21 @@ export default async function DashboardPage() {
           <div className="mt-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-slate-400">
             <Clock className="h-4 w-4 text-neon-amber" /> Next payout accrues automatically every 24h.
           </div>
-        </div>
+        </Panel>
       </div>
 
-      <div className="neon-card">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Bell className="h-4 w-4 text-brand-bright" /> Latest notifications
-          </h2>
-          <Link href="/app/notifications" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">
-            View all <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+      <Panel
+        title="Latest notifications"
+        subtitle="Your most recent account updates."
+        icon={Bell}
+        action={<Link href="/app/notifications" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">View all <ChevronRight className="h-3.5 w-3.5" /></Link>}
+      >
         {notifs.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No alerts yet — account activity will show up here.</p>
+          <p className="text-sm text-slate-500">No alerts yet — account activity will show up here.</p>
         ) : (
-          <div className="mt-3 divide-y divide-white/5">
+          <div className="divide-y divide-white/5">
             {notifs.map((n) => (
-              <Link key={n.id} href="/app/notifications" className="flex items-center justify-between gap-3 py-3 transition hover:text-white">
+              <Link key={n.id} href="/app/notifications" className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 transition hover:text-white">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate text-sm text-slate-200">
                     {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-bright" />}
@@ -329,11 +306,12 @@ export default async function DashboardPage() {
                   </p>
                   <p className="truncate text-[11px] text-slate-500">{n.body}</p>
                 </div>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-600" />
               </Link>
             ))}
           </div>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

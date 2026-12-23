@@ -72,6 +72,8 @@ export const ADMIN_NAV: NavEntry[] = [
   { href: "/admin/bonuses", label: "Bonuses", icon: Gift },
   { href: "/admin/referrals", label: "Referral Levels", icon: Users },
   { href: "/admin/transfers", label: "Transfers", icon: ArrowLeftRight },
+  { href: "/admin/deposits", label: "Deposit Methods", icon: CreditCard },
+  { href: "/admin/withdrawals", label: "Withdrawal Methods", icon: Wallet },
   { href: "/admin/emails", label: "Email Flow", icon: Mail },
   { href: "/admin/trading", label: "Trading Desk", icon: CandlestickChart },
   { href: "/admin/markets", label: "Markets", icon: SlidersHorizontal },
