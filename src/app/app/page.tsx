@@ -12,7 +12,6 @@ import {
   Gift,
   Layers,
   LifeBuoy,
-  RefreshCw,
   Settings2,
   TrendingUp,
   Users,
@@ -26,9 +25,8 @@ import { daysRemaining, progressPct } from "@/lib/profit";
 import { getBonusSummary, getUserReferralLevel } from "@/lib/bonuses";
 import { ProfitChart } from "@/components/app/ProfitChart";
 import { BalanceCard } from "@/components/app/BalanceCard";
-import { syncProfitsAction } from "@/app/actions/bots";
 import { getNotifications } from "@/lib/notify";
-import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
+import { EmptyState, Panel, StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -144,27 +142,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Command center"
-        title={`Welcome back, ${user.name.split(" ")[0]}`}
-        description="Track your wallets, AI portfolios, rewards and market activity from one place."
-        actions={
-          <>
-            <form action={syncProfitsAction}>
-              <button type="submit" className="btn-ghost px-4 py-2.5 text-xs">
-                <RefreshCw className="h-3.5 w-3.5" /> Sync profits
-              </button>
-            </form>
-            <Link href="/app/deposits" className="btn-ghost px-4 py-2.5 text-xs">
-              <ArrowDownToLine className="h-3.5 w-3.5" /> Deposit
-            </Link>
-            <Link href="/app/bots" className="btn-primary px-4 py-2.5 text-xs">
-              <Bot className="h-3.5 w-3.5" /> Activate a bot
-            </Link>
-          </>
-        }
-      />
-
       <BalanceCard balance={stats.balance} netFlow={netFlow} trend={balanceTrend} />
 
       <Panel title="Quick actions" subtitle="Everything you need in one tap." icon={Zap}>

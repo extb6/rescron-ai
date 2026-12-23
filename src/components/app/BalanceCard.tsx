@@ -66,13 +66,13 @@ export function BalanceCard({
       {/* Decorative arcs echoing the reference card */}
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-44 h-[430px] w-[430px] rounded-full border border-white/[0.08]" />
       <div aria-hidden className="pointer-events-none absolute -right-8 -top-28 h-[310px] w-[310px] rounded-full border border-white/[0.06]" />
-      <div aria-hidden className="pointer-events-none absolute -right-20 -top-36 h-[200px] w-[200px] rounded-full bg-emerald-300/10 blur-2xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-teal-500/15 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-20 -top-36 h-[200px] w-[200px] rounded-full bg-neon-violet/15 blur-2xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-brand/20 blur-3xl" />
 
       <div className="relative">
         <div className="flex items-center gap-2.5">
           <p className="text-sm font-medium tracking-[0.01em] text-white/90 sm:text-base">Available balance</p>
-          <span aria-hidden className="balance-dot h-2 w-2 rounded-full bg-emerald-300" />
+          <span aria-hidden className="balance-dot h-2 w-2 rounded-full bg-brand-cyan" />
         </div>
 
         <p className="num mt-2 font-mono text-[2.35rem] font-bold leading-none tracking-[-0.045em] text-white sm:text-[3.35rem]">
@@ -80,7 +80,7 @@ export function BalanceCard({
         </p>
 
         <p className="mt-3 text-xs sm:text-sm">
-          <span className={`font-semibold ${positive ? "text-emerald-300" : "text-rose-300"}`}>
+          <span className={`font-semibold ${positive ? "text-brand-cyan" : "text-rose-300"}`}>
             {positive ? "+" : "−"}
             {money(Math.abs(netFlow))}
           </span>{" "}
@@ -97,13 +97,13 @@ export function BalanceCard({
           >
             <defs>
               <linearGradient id="balanceArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#d1fae5" stopOpacity="0.32" />
-                <stop offset="55%" stopColor="#6ee7b7" stopOpacity="0.1" />
-                <stop offset="100%" stopColor="#6ee7b7" stopOpacity="0" />
+                <stop offset="0%" stopColor="#bfdbfe" stopOpacity="0.34" />
+                <stop offset="55%" stopColor="#60a5fa" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
               </linearGradient>
               <linearGradient id="balanceLine" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#a7f3d0" />
-                <stop offset="55%" stopColor="#ecfdf5" />
+                <stop offset="0%" stopColor="#5be7ff" />
+                <stop offset="55%" stopColor="#a8d0ff" />
                 <stop offset="100%" stopColor="#ffffff" />
               </linearGradient>
             </defs>
