@@ -94,7 +94,11 @@ async function initSchema(): Promise<void> {
   const pool = getPool();
   const client = await pool.connect();
   try {
-    await client.query("SELECT pg_advisory_lock(91726341)");
+    // Transaction-scoped advisory lock: safe with pgbouncer/Neon pooling because the
+    // backend is pinned for the whole transaction and the lock releases on COMMIT/ROLLBACK.
+    await client.query("BEGIN");
+    await client.query("SET LOCAL statement_timeout = '20000'");
+    await client.query("SELECT pg_advisory_xact_lock(91726341)");
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -382,8 +386,11 @@ async function initSchema(): Promise<void> {
         await client.query("UPDATE users SET balance = balance - $1 WHERE id = $2", [locked.toFixed(2), demoId]);
       }
     }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
   } finally {
-    await client.query("SELECT pg_advisory_unlock(91726341)").catch(() => {});
     client.release();
   }
 }
