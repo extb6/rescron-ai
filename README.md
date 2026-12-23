@@ -1,5 +1,11 @@
 # Rescron AI — Neon Edition
 
+[![CI](https://github.com/extb6/rescron-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/extb6/rescron-ai/actions/workflows/ci.yml)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/extb6/rescron-ai)
+
+![Rescron AI landing page](docs/landing.png)
+
+
 A complete rewrite of the original Rescron AI PHP/Laravel trading script as a modern **Next.js 15 (App Router) + TypeScript + Neon Postgres** application, redesigned with a neon interface and built to run on **GitHub** and deploy on **Vercel**.
 
 > ⚠️ **Demo software.** Trading profits are simulated by the app's own logic. It is not connected to a real exchange or payment processor. Do not use it to solicit real funds.
@@ -26,6 +32,8 @@ A complete rewrite of the original Rescron AI PHP/Laravel trading script as a mo
 - **Wallet** — crypto deposits (USDT/BTC/ETH/USDC) with generated reference + address, withdrawal requests with 1% fee, internal P2P transfers, full transaction ledger.
 - **Referrals** — unique link, invited list, 5% commission on a referral's first confirmed deposit.
 - **Admin panel** (`/admin`) — approve/reject deposits and withdrawals, toggle bots, create new bots, view users and recent activity.
+
+![Rescron AI dashboard](docs/dashboard.png)
 
 ## Tech stack
 
