@@ -1,5 +1,7 @@
 import { Bot as BotIcon, Check, Clock, TrendingUp } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { getControls } from "@/lib/controls";
+import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
 import { money, pct, shortDate, statusColor } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BotsPage() {
   const user = await requireUser();
+  const controls = await getControls();
 
   const [botsRes, actsRes, histRes] = await Promise.all([
     sql<Bot>(
@@ -41,6 +44,7 @@ export default async function BotsPage() {
 
   return (
     <div className="space-y-8">
+      {!controls.bots_enabled && <PausedNotice feature="AI portfolio activations" />}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow">AI Portfolios</p>

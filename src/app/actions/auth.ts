@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
 import { accrueUser } from "@/lib/profit";
+import { notifyAdmins, notifyUser } from "@/lib/notify";
+import { getControls } from "@/lib/controls";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -19,6 +21,10 @@ function makeReferralCode(): string {
 }
 
 export async function registerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const controls = await getControls();
+  if (controls.maintenance_mode) return { error: "Registration is paused for maintenance. Please try again later." };
+  if (!controls.signup_enabled) return { error: "New registrations are currently closed." };
+
   const name = clean(formData.get("name"));
   const username = clean(formData.get("username")).toLowerCase();
   const email = clean(formData.get("email")).toLowerCase();
@@ -55,6 +61,18 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   );
   const user = inserted.rows[0];
   await createSession({ id: user.id, role: user.role, email: user.email });
+  await notifyUser(user.id, {
+    kind: "account",
+    title: "Welcome to VornexChain",
+    body: "Your account is ready. Explore 40+ markets, activate an AI portfolio or make your first deposit.",
+    link: "/app",
+  });
+  await notifyAdmins({
+    kind: "account",
+    title: "New account registered",
+    body: `${name} (@${username}) created an account.`,
+    link: "/admin/users",
+  });
   redirect("/app");
 }
 

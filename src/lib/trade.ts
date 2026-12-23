@@ -156,7 +156,14 @@ export async function closePosition(
           [pos.user_id, `Liquidation ${pos.side.toUpperCase()} ${pos.symbol} · margin lost`],
         );
       }
-      return { pnl: realized, payout, liquidated };
+      return { pnl: realized, payout, liquidated, userId: pos.user_id, symbol: pos.symbol, side: pos.side };
+    });
+    const { notifyUser } = await import("./notify");
+    await notifyUser(result.userId, {
+      kind: "trade",
+      title: result.liquidated ? `${result.symbol} position liquidated` : `${result.symbol} position closed`,
+      body: `${result.side.toUpperCase()} closed at ${result.pnl >= 0 ? "+" : "-"}$${Math.abs(result.pnl).toFixed(2)} P&L. $${result.payout.toFixed(2)} returned to your balance.`,
+      link: "/app/trade",
     });
     return { ok: true, pnl: result.pnl, payout: result.payout };
   } catch (err) {

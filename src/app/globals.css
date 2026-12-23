@@ -231,6 +231,14 @@ body {
   }
 }
 
+/* Compact appearance preference (toggleable in user settings) */
+.compact-ui .neon-card {
+  padding: 1rem !important;
+}
+.compact-ui main {
+  font-size: 0.93rem;
+}
+
 /* ---------- Ambient backgrounds ---------- */
 .hero-glow {
   position: absolute;

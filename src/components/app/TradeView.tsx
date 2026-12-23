@@ -7,6 +7,8 @@ import { getSettings, numSetting } from "@/lib/settings";
 import { decoratePosition, type PositionRow } from "@/lib/trade";
 import { maxLeverageFor, productForCategory } from "@/lib/products";
 import { TradeTerminal, type TerminalPosition, type TerminalQuote } from "@/components/app/TradeTerminal";
+import { getControls } from "@/lib/controls";
+import { PausedNotice } from "@/components/app/PausedNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -91,8 +93,11 @@ export async function TradeView({ initialSymbol, initialCategory }: { initialSym
       return 0;
     });
 
+  const controls = await getControls();
+
   return (
     <div className="space-y-6">
+      {(!controls.trading_enabled || controls.maintenance_mode) && <PausedNotice feature="New orders" />}
       <div>
         <p className="eyebrow">Trading terminal</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">

@@ -17,6 +17,8 @@ import { money, num, pct, shortDate, statusColor, timeAgo } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
 import { ProfitChart } from "@/components/app/ProfitChart";
 import { syncProfitsAction } from "@/app/actions/bots";
+import { getNotifications } from "@/lib/notify";
+import { Bell, Settings2, LifeBuoy, ArrowLeftRight } from "lucide-react";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -31,7 +33,7 @@ type Tx = { id: number; type: string; amount: number; description: string; statu
 export default async function DashboardPage() {
   const user = await requireUser();
 
-  const [statsRes, actsRes, txRes, histRes] = await Promise.all([
+  const [statsRes, actsRes, txRes, histRes, notifs] = await Promise.all([
     sql<Stats>(
       `SELECT
          (SELECT balance::float8 FROM users WHERE id = $1) AS balance,
@@ -59,6 +61,7 @@ export default async function DashboardPage() {
        GROUP BY 1 ORDER BY 1`,
       [user.id],
     ),
+    getNotifications("user", user.id, 4),
   ]);
 
   const stats = statsRes.rows[0] ?? { balance: 0, total_profit: 0, active_capital: 0, active_bots: 0 };
@@ -140,12 +143,12 @@ export default async function DashboardPage() {
         </span>
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="neon-card">
           <ProfitChart data={chartData} />
         </div>
 
-        <div className="neon-card flex flex-col">
+        <div className="neon-card min-w-0 flex flex-col">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Active positions</h2>
             <Link href="/app/bots" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">
@@ -198,7 +201,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="neon-card">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Recent transactions</h2>
@@ -242,7 +245,10 @@ export default async function DashboardPage() {
           <div className="mt-4 grid gap-2.5">
             {[
               { href: "/app/deposits", label: "Deposit funds", sub: "USDT, BTC, ETH, USDC", icon: ArrowDownToLine, color: "text-neon-cyan" },
-              { href: "/app/withdrawals", label: "Request withdrawal", sub: "1% network fee", icon: Wallet, color: "text-neon-violet" },
+              { href: "/app/withdrawals", label: "Request withdrawal", sub: "Fast admin review", icon: Wallet, color: "text-neon-violet" },
+              { href: "/app/transfers", label: "Internal transfer", sub: "Send to another member", icon: ArrowLeftRight, color: "text-neon-cyan" },
+              { href: "/app/settings", label: "Account settings", sub: "Security, alerts & preferences", icon: Settings2, color: "text-neon-amber" },
+              { href: "/app/help", label: "Help & support", sub: "FAQs and support tickets", icon: LifeBuoy, color: "text-neon-lime" },
               { href: "/app/referrals", label: "Invite & earn 5%", sub: "Share your referral link", icon: CircleDollarSign, color: "text-neon-lime" },
             ].map((a) => (
               <Link key={a.href} href={a.href} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-3 transition hover:border-neon-violet/40 hover:bg-white/[0.04]">
@@ -261,6 +267,35 @@ export default async function DashboardPage() {
             <Clock className="h-4 w-4 text-neon-amber" /> Next payout accrues automatically every 24h.
           </div>
         </div>
+      </div>
+
+      <div className="neon-card">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <Bell className="h-4 w-4 text-brand-bright" /> Latest notifications
+          </h2>
+          <Link href="/app/notifications" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">
+            View all <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        {notifs.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">No alerts yet — account activity will show up here.</p>
+        ) : (
+          <div className="mt-3 divide-y divide-white/5">
+            {notifs.map((n) => (
+              <Link key={n.id} href="/app/notifications" className="flex items-center justify-between gap-3 py-3 transition hover:text-white">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 truncate text-sm text-slate-200">
+                    {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-bright" />}
+                    {n.title}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-500">{n.body}</p>
+                </div>
+                <span className="shrink-0 font-mono text-[10px] text-slate-600" suppressHydrationWarning>{timeAgo(n.created_at)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

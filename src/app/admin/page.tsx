@@ -1,4 +1,5 @@
-import { Bot, Check, CircleDollarSign, Clock, Users, Wallet, X } from "lucide-react";
+import Link from "next/link";
+import { Bot, Check, ChevronRight, CircleDollarSign, Clock, Megaphone, ShieldCheck, SlidersHorizontal, Users, Wallet, X } from "lucide-react";
 import { sql } from "@/lib/db";
 import { money, dateTime, statusColor } from "@/lib/format";
 import { methodLabel } from "@/lib/market";
@@ -63,6 +64,35 @@ export default async function AdminPage() {
         <p className="mt-1 text-sm text-slate-400">Approve payouts, manage bots and monitor platform activity.</p>
       </div>
 
+      <section className="neon-card relative overflow-hidden border-brand/25 bg-gradient-to-br from-brand/15 via-ink-900 to-ink-900 p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/20 blur-3xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-bright">Admin treasury</p>
+            <p className="mt-2 font-mono text-3xl font-bold text-white num sm:text-4xl">{money(Number(stats.balance))}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Available balance across all accounts · {stats.pending_dep + stats.pending_wdr} pending approvals
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { href: "/admin#deposits", label: "Approve deposits", icon: Check, badge: stats.pending_dep },
+              { href: "/admin#withdrawals", label: "Approve payouts", icon: Wallet, badge: stats.pending_wdr },
+              { href: "/admin/trading", label: "Trading desk", icon: SlidersHorizontal },
+              { href: "/admin/users", label: "Manage users", icon: Users },
+              { href: "/admin/notifications", label: "Broadcast", icon: Megaphone },
+              { href: "/admin/controls", label: "User-end controls", icon: ShieldCheck },
+            ].map((a) => (
+              <Link key={a.label} href={a.href} className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-ink-950/70 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand/50 hover:text-white">
+                <a.icon className="h-3.5 w-3.5 text-brand-bright" />
+                {a.label}
+                {a.badge ? <span className="rounded-full bg-neon-amber/20 px-1.5 font-mono text-[10px] text-neon-amber">{a.badge}</span> : null}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {[
           { label: "Users", value: String(stats.users), icon: Users, accent: "text-neon-cyan" },
@@ -81,8 +111,8 @@ export default async function AdminPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section className="neon-card">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
+        <section id="deposits" className="neon-card">
           <h2 className="text-sm font-semibold text-white">Pending deposits</h2>
           {pendingDeposits.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No deposits awaiting review.</p>
@@ -119,7 +149,7 @@ export default async function AdminPage() {
           )}
         </section>
 
-        <section className="neon-card">
+        <section id="withdrawals" className="neon-card">
           <h2 className="text-sm font-semibold text-white">Pending withdrawals</h2>
           {pendingWithdrawals.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">No withdrawals awaiting review.</p>
@@ -157,8 +187,8 @@ export default async function AdminPage() {
         </section>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="neon-card">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <section className="neon-card min-w-0 overflow-hidden">
           <h2 className="text-sm font-semibold text-white">AI bots</h2>
           <div className="mt-4 overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[620px] text-left text-sm">
@@ -202,7 +232,7 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        <section className="neon-card">
+        <section className="neon-card min-w-0 overflow-hidden">
           <h2 className="text-sm font-semibold text-white">Recent users</h2>
           <div className="mt-4 overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[420px] text-left text-sm">
@@ -234,7 +264,7 @@ export default async function AdminPage() {
         </section>
       </div>
 
-      <section className="neon-card">
+      <section className="neon-card min-w-0 overflow-hidden">
         <h2 className="text-sm font-semibold text-white">Latest deposits &amp; withdrawals</h2>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <div className="overflow-x-auto no-scrollbar">

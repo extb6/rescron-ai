@@ -60,6 +60,15 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   trade_fee_pct: "0.05",
   trade_min_margin: "10",
   referral_pct: "5",
+  maintenance_mode: "false",
+  signup_enabled: "true",
+  trading_enabled: "true",
+  deposits_enabled: "true",
+  withdrawals_enabled: "true",
+  bots_enabled: "true",
+  referrals_enabled: "true",
+  announcement: "",
+  support_email: "support@vornexchain.pro",
   address_USDT_TRC20: "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE",
   address_USDT_ERC20: "0x8Ba1f109551bD432803012645Ac136ddd64DBA72",
   address_BTC: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
@@ -228,8 +237,43 @@ async function initSchema(): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_histories_user ON bot_histories(user_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_deposits_user ON deposits(user_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_withdrawals_user ON withdrawals(user_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS notifications (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        audience TEXT NOT NULL DEFAULT 'user',
+        kind TEXT NOT NULL DEFAULT 'system',
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        read_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS user_prefs (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_id, key)
+      );
+
+      CREATE TABLE IF NOT EXISTS support_tickets (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        subject TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        message TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        admin_reply TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
       CREATE INDEX IF NOT EXISTS idx_positions_user ON positions(user_id, opened_at DESC);
       CREATE INDEX IF NOT EXISTS idx_positions_open ON positions(status, user_id);
+      CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_notifications_audience ON notifications(audience, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_tickets_user ON support_tickets(user_id, created_at DESC);
     `);
 
     // Forward-compatible column additions for existing deployments.

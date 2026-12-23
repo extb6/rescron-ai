@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
 import { getInstrument } from "@/lib/instruments";
+import { getControls } from "@/lib/controls";
+import { notifyUser } from "@/lib/notify";
 import { getSettings, numSetting } from "@/lib/settings";
 import { closePosition, markPrice, MIN_MARGIN } from "@/lib/trade";
 import { maxLeverageFor, productForCategory } from "@/lib/products";
@@ -12,6 +14,8 @@ export type TradeState = { error?: string; success?: string; positionId?: number
 
 export async function openTradeAction(_prev: TradeState, formData: FormData): Promise<TradeState> {
   const user = await requireUser();
+  const controls = await getControls();
+  if (controls.maintenance_mode || !controls.trading_enabled) return { error: "Trading is temporarily paused. Please try again later." };
   const symbol = String(formData.get("symbol") || "");
   const side = String(formData.get("side") || "long") as "long" | "short";
   const leverage = Number(formData.get("leverage"));
@@ -94,6 +98,12 @@ export async function openTradeAction(_prev: TradeState, formData: FormData): Pr
       return inserted.rows[0].id;
     });
 
+    await notifyUser(user.id, {
+      kind: "trade",
+      title: `${side.toUpperCase()} ${inst.symbol} opened`,
+      body: `${leverage}x · margin $${margin.toFixed(2)} · notional $${notional.toFixed(2)} · fee $${fee.toFixed(2)}.`,
+      link: "/app/trade",
+    });
     revalidatePath("/app/trade");
     revalidatePath("/app/portfolio");
     revalidatePath("/app");

@@ -3,11 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
+import { getControls } from "@/lib/controls";
+import { notifyUser } from "@/lib/notify";
+import { money } from "@/lib/format";
 
 export type ActionState = { error?: string; success?: string };
 
 export async function activateBotAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
+  const controls = await getControls();
+  if (!controls.bots_enabled) return { error: "AI portfolios are temporarily paused. Please try again later." };
   const botId = Number(formData.get("bot_id"));
   const capital = Number(formData.get("capital"));
   if (!Number.isFinite(botId) || !Number.isFinite(capital) || capital <= 0) {
@@ -55,6 +60,13 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
     return { error: err instanceof Error ? err.message : "Could not activate bot." };
   }
 
+  const botName = await sql<{ name: string }>("SELECT name FROM bots WHERE id = $1", [botId]);
+  await notifyUser(user.id, {
+    kind: "bot",
+    title: `${botName.rows[0]?.name ?? "AI portfolio"} activated`,
+    body: `${money(capital)} is now working for you. Daily profits accrue automatically every 24 hours.`,
+    link: "/app/bots",
+  });
   revalidatePath("/app");
   revalidatePath("/app/bots");
   return { success: "Bot activated successfully. Daily profits start accruing now." };

@@ -1,5 +1,7 @@
 import { Info, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { getControls } from "@/lib/controls";
+import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
 import { money, shortDate, statusColor } from "@/lib/format";
 import { methodLabel } from "@/lib/market";
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WithdrawalsPage() {
   const user = await requireUser();
+  const controls = await getControls();
   const res = await sql<Withdrawal>(
     `SELECT id, user_id, ref, method, address, amount::float8 AS amount, fee::float8 AS fee, status, created_at
      FROM withdrawals WHERE user_id = $1 ORDER BY created_at DESC`,
@@ -22,6 +25,7 @@ export default async function WithdrawalsPage() {
 
   return (
     <div className="space-y-6">
+      {!controls.withdrawals_enabled && <PausedNotice feature="New withdrawals" />}
       <div>
         <p className="eyebrow">Wallet</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Withdrawals</h1>

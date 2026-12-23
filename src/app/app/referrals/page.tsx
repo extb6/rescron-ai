@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { Gift, Share2, Users } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { getControls } from "@/lib/controls";
+import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
 import { money, shortDate } from "@/lib/format";
 import { CopyButton } from "@/components/app/CopyButton";
@@ -10,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ReferralsPage() {
   const user = await requireUser();
+  const controls = await getControls();
   const h = await headers();
   const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
   const proto = h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
@@ -30,6 +33,7 @@ export default async function ReferralsPage() {
 
   return (
     <div className="space-y-6">
+      {!controls.referrals_enabled && <PausedNotice feature="Referral invitations" />}
       <div>
         <p className="eyebrow">Affiliate</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Referrals</h1>

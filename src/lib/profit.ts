@@ -1,4 +1,5 @@
 import { sql, withTransaction } from "./db";
+import { notifyUser } from "./notify";
 
 const DAY_MS = 86_400_000;
 
@@ -41,6 +42,7 @@ export async function accrueUser(userId: number): Promise<void> {
     const days = Math.floor((until - last) / DAY_MS);
     if (days <= 0) continue;
 
+    const noteRef: { value: { userId: number; title: string; body: string } | null } = { value: null };
     await withTransaction(async (client) => {
       const locked = await client.query<ActiveRow>(
         `SELECT a.id, a.user_id, a.capital::float8 AS capital, a.balance::float8 AS balance,
@@ -109,7 +111,22 @@ export async function accrueUser(userId: number): Promise<void> {
           [act.user_id, act.capital.toFixed(2), `Capital returned — ${act.bot_name}`],
         );
       }
+      noteRef.value = {
+        userId: act.user_id,
+        title: completed ? `${act.bot_name} cycle completed` : `Daily profit from ${act.bot_name}`,
+        body: completed
+          ? `Earned $${totalProfit.toFixed(2)} and your $${act.capital.toFixed(2)} capital has been returned to your balance.`
+          : `$${totalProfit.toFixed(2)} (${avgPct.toFixed(2)}%) was credited to your balance.`,
+      };
     });
+    if (noteRef.value) {
+      await notifyUser(noteRef.value.userId, {
+        kind: "bot",
+        title: noteRef.value.title,
+        body: noteRef.value.body,
+        link: "/app/bots",
+      });
+    }
   }
 }
 

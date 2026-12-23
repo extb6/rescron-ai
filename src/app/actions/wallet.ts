@@ -5,6 +5,9 @@ import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
 import { DEPOSIT_METHODS, methodAddress, methodLabel } from "@/lib/market";
 import { getSettings, numSetting } from "@/lib/settings";
+import { money } from "@/lib/format";
+import { getControls } from "@/lib/controls";
+import { notifyAdmins, notifyUser } from "@/lib/notify";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -14,6 +17,8 @@ function ref(prefix: string): string {
 
 export async function createDepositAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
+  const controls = await getControls();
+  if (!controls.deposits_enabled) return { error: "Deposits are temporarily paused. Please try again later." };
   const method = String(formData.get("method") || "");
   const amount = Number(formData.get("amount"));
   if (!DEPOSIT_METHODS.some((m) => m.id === method)) return { error: "Choose a valid payment method." };
@@ -30,6 +35,18 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
      VALUES ($1,$2,$3,$4,$5,'pending',$6)`,
     [user.id, reference, method, amount.toFixed(2), fee.toFixed(2), methodAddress(method)],
   );
+  await notifyUser(user.id, {
+    kind: "wallet",
+    title: "Deposit submitted",
+    body: `${money(amount)} via ${methodLabel(method)} (${reference}) is awaiting blockchain confirmation.`,
+    link: "/app/deposits",
+  });
+  await notifyAdmins({
+    kind: "wallet",
+    title: "New deposit awaiting review",
+    body: `${user.name} (${user.email}) submitted ${money(amount)} via ${methodLabel(method)} — ${reference}.`,
+    link: "/admin",
+  });
   revalidatePath("/app/deposits");
   revalidatePath("/app");
   return {
@@ -39,6 +56,8 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
 
 export async function createWithdrawalAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
+  const controls = await getControls();
+  if (!controls.withdrawals_enabled) return { error: "Withdrawals are temporarily paused. Please try again later." };
   const method = String(formData.get("method") || "");
   const address = String(formData.get("address") || "").trim();
   const amount = Number(formData.get("amount"));
@@ -71,6 +90,18 @@ export async function createWithdrawalAction(_prev: ActionState, formData: FormD
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Withdrawal failed." };
   }
+  await notifyUser(user.id, {
+    kind: "wallet",
+    title: "Withdrawal requested",
+    body: `${money(amount)} via ${methodLabel(method)} is pending review. Network fee ${money(fee)}.`,
+    link: "/app/withdrawals",
+  });
+  await notifyAdmins({
+    kind: "wallet",
+    title: "New withdrawal awaiting review",
+    body: `${user.name} (${user.email}) requested ${money(amount)} via ${methodLabel(method)}.`,
+    link: "/admin",
+  });
   revalidatePath("/app/withdrawals");
   revalidatePath("/app");
   return { success: "Withdrawal request submitted. It will be processed after review." };
@@ -83,7 +114,10 @@ export async function transferAction(_prev: ActionState, formData: FormData): Pr
   if (!recipientRaw) return { error: "Enter a recipient username or email." };
   if (!Number.isFinite(amount) || amount < 10) return { error: "Minimum transfer is $10." };
 
-  const fee = Math.round(amount * 0.01 * 100) / 100;
+  const settings = await getSettings();
+  const feePct = numSetting(settings, "transfer_fee_pct", 1);
+  const fee = Math.round(amount * (feePct / 100) * 100) / 100;
+  const recipientRef: { value: { id: number; username: string } | null } = { value: null };
   try {
     await withTransaction(async (client) => {
       const recipientRes = await client.query<{ id: number; username: string }>(
@@ -93,6 +127,7 @@ export async function transferAction(_prev: ActionState, formData: FormData): Pr
       const recipient = recipientRes.rows[0];
       if (!recipient) throw new Error("Recipient not found.");
       if (recipient.id === user.id) throw new Error("You cannot transfer to yourself.");
+      recipientRef.value = recipient;
 
       const senderRes = await client.query<{ balance: string }>(
         "SELECT balance FROM users WHERE id = $1 FOR UPDATE",
@@ -119,6 +154,14 @@ export async function transferAction(_prev: ActionState, formData: FormData): Pr
     });
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Transfer failed." };
+  }
+  if (recipientRef.value) {
+    await notifyUser(recipientRef.value.id, {
+      kind: "wallet",
+      title: `You received ${money(amount)}`,
+      body: `@${user.username} sent you ${money(amount)}. Funds are available in your balance.`,
+      link: "/app/transactions",
+    });
   }
   revalidatePath("/app/transfers");
   revalidatePath("/app");

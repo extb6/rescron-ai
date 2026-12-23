@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { notifyAdmins, notifyUser } from "@/lib/notify";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -32,6 +33,12 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
   if (!(await verifyPassword(current, res.rows[0].password_hash))) return { error: "Current password is incorrect." };
 
   await sql("UPDATE users SET password_hash = $1 WHERE id = $2", [await hashPassword(next), user.id]);
+  await notifyUser(user.id, {
+    kind: "security",
+    title: "Password changed",
+    body: "Your account password was updated. If this wasn't you, contact support immediately.",
+    link: "/app/settings?tab=security",
+  });
   return { success: "Password updated." };
 }
 
@@ -42,6 +49,19 @@ export async function submitKycAction(_prev: ActionState, formData: FormData): P
   const documentType = String(formData.get("document_type") || "").trim();
   if (!fullName || !country || !documentType) return { error: "Complete all KYC fields." };
   await sql("UPDATE users SET kyc_status = 'pending' WHERE id = $1", [user.id]);
+  await notifyUser(user.id, {
+    kind: "account",
+    title: "KYC submitted for review",
+    body: "Our verification team will review your details shortly. You'll receive a notification once a decision is made.",
+    link: "/app/settings?tab=kyc",
+  });
+  await notifyAdmins({
+    kind: "account",
+    title: "KYC submission awaiting review",
+    body: `${user.name} (${user.email}) submitted identity documents for verification.`,
+    link: "/admin/users",
+  });
   revalidatePath("/app/profile");
+  revalidatePath("/app/settings");
   return { success: "KYC documents submitted for review." };
 }

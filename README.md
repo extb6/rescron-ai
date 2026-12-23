@@ -41,7 +41,21 @@ A complete rewrite of the original Rescron AI PHP/Laravel trading script as a mo
 - **Daily profit engine** — accrues once per 24h per position, logs `bot_histories` + `transactions`, runs on page load, on "Sync profits", and via Vercel Cron.
 - **Wallet** — crypto deposits (USDT/BTC/ETH/USDC), withdrawal requests, internal P2P transfers, full transaction ledger.
 
+### Dashboard shell & notifications
+- **Sticky top navbar** — brand favicon on the left; notification bell, profile dropdown (profile, settings, security, help, admin switch, log out) and a menu toggle button at the far right.
+- **Popout sidebar** — toggle reveals all user menu items with icons and an expandable **Settings** submenu (Profile & KYC, Security, Notifications, Preferences, Appearance, Help & Support).
+- **Mobile quick bar** — sticky bottom bar on mobile with 5 essential destinations; hidden on desktop.
+- **Notifications** — automatic events for registration, deposits/withdrawals and approvals, transfers, trades/liquidations, AI payouts, password changes, KYC, support tickets and admin broadcasts. Bell dropdown with unread badge, mark-all-read, 20s live polling, full detail popup and a `/app/notifications` center.
+- **Settings** (`/app/settings`) — profile, security, alert preferences, trading defaults, appearance (compact mode) and KYC.
+- **Help & support** (`/app/help`) — FAQ and support tickets with admin replies delivered as notifications.
+
 ### Admin panel (`/admin`)
+- **Same sticky navbar + popout sidebar** with notifications, profile menu and mobile quick bar.
+- **Available balance card** — platform balance with quick-access buttons for deposits, payouts, trading desk, users, broadcasts and user-end controls.
+- **User management** (`/admin/users`) — credit/debit balances, approve KYC, suspend/activate accounts, send direct notifications.
+- **Broadcasts** (`/admin/notifications`) — send targeted or all-user alerts.
+- **User-end controls** (`/admin/controls`) — maintenance mode, signup/trading/deposits/withdrawals/bots/referrals switches, announcement banner and support email, applied instantly with no redeploy.
+- **Support tickets** (`/admin/support`) — reply to tickets and notify users.
 - **Overview** — approve/reject deposits and withdrawals, toggle and create bots, view users and recent activity.
 - **Trading desk** (`/admin/trading`) — live book of every open position across users with notional, margin and unrealized P&L; force-close any position.
 - **Markets** (`/admin/markets`) — open/close individual instruments and toggle featured markets; closed markets are blocked from new orders immediately.
