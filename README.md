@@ -187,3 +187,12 @@ src/
 - Never commit `.env.local`; rotate `JWT_SECRET` and admin credentials before going live.
 - The deposit addresses are **placeholders for demo purposes** — replace them with real wallet infrastructure before accepting funds.
 - Market prices, P&L and settlement in the trading terminal are **simulated** by `src/lib/market.ts`; no real orders are routed to an exchange.
+
+## Transfers, bonuses, referrals, plans & email flow
+
+- **Internal transfers** (`/app/transfers`, `/admin/transfers`, `/admin/settings`): admin configures percentage + fixed fee, minimum, maximum and 24-hour per-user limit. Transfers are restricted to active trader accounts; both parties receive an app notification and a branded email.
+- **Bonuses** (`/app/bonuses`, `/admin/bonuses`): admin defines bonus rules per feature (or all features) with fixed or percentage rewards triggered by plan activation, AI portfolio activation, first/any approved deposit, referral signup or trade profit. Rewards accumulate in `users.bonus_balance` and can be transferred to `users.balance` at any time.
+- **Referrals** (`/app/referrals`, `/admin/referrals`): admin sets referral levels, thresholds, level bonuses and first-deposit commission. Users see their level ladder, multi-level referral tree and referral earnings with one-click transfer to available balance.
+- **Feature plans** (`/app/plans`, `/admin/plans`): every feature has range (`min`–`max`) or fixed (single amount) plans, custom uploaded icon/image, duration, daily returns and an optional referral-level unlock requirement. AI bots support the same icon upload and level gating. Activation, earnings and cycle-end events trigger notifications and emails.
+- **Email flow** (`/admin/emails`): 30 premium, responsive, inline-CSS templates (VornexChain logo centered at 168×36) covering welcome, referrals, deposits, withdrawals, transfers, plans, earnings, bonuses, security, KYC, support and announcements. Deposit and withdrawal *requests* are emailed to the operations inbox; users are emailed only after approval. Configure `RESEND_API_KEY` or SMTP credentials in Admin → Email Flow (or environment variables). Without a provider, all events are logged in `email_logs` as `queued`.
+- **Clean status wording**: user-facing approvals show *Approved / Declined / Cancelled* only; balance credits use the admin's review note verbatim, never attributing actions to an administrator. User transaction and earnings lists omit received timestamps.

@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
-import { money, shortDate, statusColor } from "@/lib/format";
+import { money, statusColor, statusLabel } from "@/lib/format";
 import { methodLabel } from "@/lib/market";
+import { cancelWithdrawalAction } from "@/app/actions/wallet";
 import { WithdrawForm } from "@/components/app/WithdrawForm";
 import type { Withdrawal } from "@/lib/types";
 
@@ -46,7 +47,7 @@ export default async function WithdrawalsPage() {
           </div>
           <div className="mt-5 flex gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[11px] leading-relaxed text-slate-400">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-neon-amber" />
-            Withdrawals are reviewed by our operations team, usually within 24 hours. Rejected requests are refunded in full.
+            Withdrawals are reviewed by our operations team, usually within 24 hours. Declined requests are refunded in full.
           </div>
         </div>
 
@@ -77,11 +78,19 @@ export default async function WithdrawalsPage() {
                           {money(w.amount)} <span className="font-normal text-slate-400">· {methodLabel(w.method)}</span>
                         </p>
                       </div>
-                      <span className={`badge ${statusColor(w.status)}`}>{w.status}</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`badge ${statusColor(w.status)}`}>{statusLabel(w.status)}</span>
+                        {w.status === "pending" && (
+                          <form action={cancelWithdrawalAction}>
+                            <input type="hidden" name="id" value={w.id} />
+                            <button type="submit" className="text-[11px] text-slate-400 hover:text-neon-red">Cancel</button>
+                          </form>
+                        )}
+                      </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                       <span className="break-all font-mono">{w.address}</span>
-                      <span className="font-mono">{shortDate(w.created_at)} · fee {money(w.fee)}</span>
+                      <span className="font-mono">fee {money(w.fee)}</span>
                     </div>
                   </div>
                 ))}

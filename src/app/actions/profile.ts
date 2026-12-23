@@ -38,6 +38,11 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
     title: "Password changed",
     body: "Your account password was updated. If this wasn't you, contact support immediately.",
     link: "/app/settings?tab=security",
+    email: {
+      event: "password_changed",
+      headline: "Your password was updated.",
+      details: [{ label: "Account", value: `@${user.username}` }],
+    },
   });
   return { success: "Password updated." };
 }
@@ -54,6 +59,15 @@ export async function submitKycAction(_prev: ActionState, formData: FormData): P
     title: "KYC submitted for review",
     body: "Our verification team will review your details shortly. You'll receive a notification once a decision is made.",
     link: "/app/settings?tab=kyc",
+    email: {
+      event: "kyc_submitted",
+      headline: "Verification documents received.",
+      details: [
+        { label: "Full name", value: fullName },
+        { label: "Country", value: country },
+        { label: "Document", value: documentType },
+      ],
+    },
   });
   await notifyAdmins({
     kind: "account",

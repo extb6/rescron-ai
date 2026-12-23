@@ -5,6 +5,8 @@ export type User = {
   email: string;
   role: "user" | "admin";
   balance: number;
+  bonus_balance?: number;
+  referral_level?: number;
   referral_code: string;
   referred_by: number | null;
   kyc_status: string;
@@ -26,6 +28,7 @@ export type Bot = {
   status: boolean;
   color: string;
   logo: string;
+  required_referral_level?: number;
 };
 
 export type Activation = {

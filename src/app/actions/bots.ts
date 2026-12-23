@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
 import { getControls } from "@/lib/controls";
 import { notifyUser } from "@/lib/notify";
+import { applyBonusRules, syncReferralLevel } from "@/lib/bonuses";
 import { money } from "@/lib/format";
 
 export type ActionState = { error?: string; success?: string };
@@ -29,17 +30,21 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
         duration: number;
         duration_type: string;
         status: boolean;
-      }>("SELECT id, name, min, max, duration, duration_type, status FROM bots WHERE id = $1 FOR SHARE", [botId]);
+        required_referral_level: number;
+      }>("SELECT id, name, min, max, duration, duration_type, status, required_referral_level FROM bots WHERE id = $1 FOR SHARE", [botId]);
       const bot = botRes.rows[0];
       if (!bot || !bot.status) throw new Error("This bot is not available right now.");
       if (capital < Number(bot.min) || capital > Number(bot.max)) {
-        throw new Error(`Capital must be between $${Number(bot.min).toLocaleString()} and $${Number(bot.max).toLocaleString()}.`);
+        throw new Error(`Capital must be between ${money(Number(bot.min))} and ${money(Number(bot.max))}.`);
       }
 
-      const userRes = await client.query<{ balance: string }>(
-        "SELECT balance FROM users WHERE id = $1 FOR UPDATE",
+      const userRes = await client.query<{ balance: string; referral_level: number }>(
+        "SELECT balance, referral_level FROM users WHERE id = $1 FOR UPDATE",
         [user.id],
       );
+      if (userRes.rows[0].referral_level < bot.required_referral_level) {
+        throw new Error(`This AI portfolio unlocks at referral level ${bot.required_referral_level}. Invite more traders to access it.`);
+      }
       const balance = Number(userRes.rows[0].balance);
       if (balance < capital) throw new Error("Insufficient balance. Deposit funds first.");
 
@@ -61,12 +66,29 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
   }
 
   const botName = await sql<{ name: string }>("SELECT name FROM bots WHERE id = $1", [botId]);
+  const name = botName.rows[0]?.name ?? "AI portfolio";
   await notifyUser(user.id, {
     kind: "bot",
-    title: `${botName.rows[0]?.name ?? "AI portfolio"} activated`,
+    title: `${name} activated`,
     body: `${money(capital)} is now working for you. Daily profits accrue automatically every 24 hours.`,
     link: "/app/bots",
+    email: {
+      event: "bot_activated",
+      headline: `${name} is live.`,
+      details: [
+        { label: "Portfolio", value: name },
+        { label: "Capital", value: money(capital) },
+      ],
+    },
   });
+  await applyBonusRules({
+    userId: user.id,
+    featureSlug: "ai-bots",
+    triggerEvent: "bot_activation",
+    baseAmount: capital,
+    reference: `BOT-${botId}`,
+  });
+  await syncReferralLevel(user.id).catch(() => {});
   revalidatePath("/app");
   revalidatePath("/app/bots");
   return { success: "Bot activated successfully. Daily profits start accruing now." };
@@ -76,6 +98,8 @@ export async function syncProfitsAction(): Promise<void> {
   const user = await requireUser();
   const { accrueUser } = await import("@/lib/profit");
   await accrueUser(user.id);
+  await syncReferralLevel(user.id).catch(() => {});
   revalidatePath("/app");
   revalidatePath("/app/bots");
+  revalidatePath("/app/plans");
 }

@@ -1,24 +1,26 @@
 import Link from "next/link";
-import { Bot, Check, ChevronRight, CircleDollarSign, Clock, Megaphone, ShieldCheck, SlidersHorizontal, Users, Wallet, X } from "lucide-react";
+import { ArrowLeftRight, Bot, Check, CircleDollarSign, Clock, Gift, Mail, Megaphone, ShieldCheck, SlidersHorizontal, Users, Wallet, X } from "lucide-react";
 import { sql } from "@/lib/db";
-import { money, dateTime, statusColor } from "@/lib/format";
+import { money, dateTime, statusColor, statusLabel } from "@/lib/format";
 import { methodLabel } from "@/lib/market";
+import { getReferralLevels } from "@/lib/bonuses";
 import {
   approveDepositAction,
   approveWithdrawalAction,
-  createBotAction,
+  cancelDepositAdminAction,
+  cancelWithdrawalAdminAction,
   rejectDepositAction,
   rejectWithdrawalAction,
   toggleBotAction,
 } from "@/app/actions/admin";
-import { CreateBotForm } from "@/components/admin/CreateBotForm";
+import { BotForm } from "@/components/admin/BotForm";
 import type { Bot as BotType, Deposit, Withdrawal } from "@/lib/types";
 
 export const metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [statsRes, depositsRes, withdrawalsRes, usersRes, botsRes] = await Promise.all([
+  const [statsRes, depositsRes, withdrawalsRes, usersRes, botsRes, levels] = await Promise.all([
     sql<{ users: number; balance: string; pending_dep: number; pending_wdr: number; active_bots: number }>(
       `SELECT
         (SELECT COUNT(*)::int FROM users) AS users,
@@ -46,6 +48,7 @@ export default async function AdminPage() {
               min::float8 AS min, max::float8 AS max, duration, duration_type, status, color, logo
        FROM bots ORDER BY id ASC`,
     ),
+    getReferralLevels(),
   ]);
 
   const stats = statsRes.rows[0];
@@ -82,6 +85,11 @@ export default async function AdminPage() {
               { href: "/admin/users", label: "Manage users", icon: Users },
               { href: "/admin/notifications", label: "Broadcast", icon: Megaphone },
               { href: "/admin/controls", label: "User-end controls", icon: ShieldCheck },
+              { href: "/admin/plans", label: "Plans", icon: SlidersHorizontal },
+              { href: "/admin/bonuses", label: "Bonuses", icon: Gift },
+              { href: "/admin/referrals", label: "Referral levels", icon: Users },
+              { href: "/admin/transfers", label: "Transfers", icon: ArrowLeftRight },
+              { href: "/admin/emails", label: "Email flow", icon: Mail },
             ].map((a) => (
               <Link key={a.label} href={a.href} className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-ink-950/70 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand/50 hover:text-white">
                 <a.icon className="h-3.5 w-3.5 text-brand-bright" />
@@ -128,19 +136,31 @@ export default async function AdminPage() {
                       </p>
                       <p className="mt-1 break-all font-mono text-[10px] text-slate-500">{d.address}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <form action={approveDepositAction}>
-                        <input type="hidden" name="id" value={d.id} />
-                        <button type="submit" className="btn-primary px-3 py-2 text-xs">
-                          <Check className="h-3.5 w-3.5" /> Approve
-                        </button>
-                      </form>
-                      <form action={rejectDepositAction}>
-                        <input type="hidden" name="id" value={d.id} />
-                        <button type="submit" className="btn-danger px-3 py-2 text-xs">
-                          <X className="h-3.5 w-3.5" /> Reject
-                        </button>
-                      </form>
+                    <div className="w-full space-y-2">
+                      <input
+                        name="note"
+                        form={`dep-${d.id}`}
+                        placeholder="Review note (shown as the transaction description, e.g. Deposit)"
+                        className="input py-2 text-xs"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <form id={`dep-${d.id}`} action={approveDepositAction}>
+                          <input type="hidden" name="id" value={d.id} />
+                          <button type="submit" className="btn-primary px-3 py-2 text-xs">
+                            <Check className="h-3.5 w-3.5" /> Approve
+                          </button>
+                        </form>
+                        <form action={rejectDepositAction}>
+                          <input type="hidden" name="id" value={d.id} />
+                          <button type="submit" className="btn-danger px-3 py-2 text-xs">
+                            <X className="h-3.5 w-3.5" /> Decline
+                          </button>
+                        </form>
+                        <form action={cancelDepositAdminAction}>
+                          <input type="hidden" name="id" value={d.id} />
+                          <button type="submit" className="btn-ghost px-3 py-2 text-xs">Cancel</button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -165,19 +185,31 @@ export default async function AdminPage() {
                       </p>
                       <p className="mt-1 break-all font-mono text-[10px] text-slate-500">{w.address}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <form action={approveWithdrawalAction}>
-                        <input type="hidden" name="id" value={w.id} />
-                        <button type="submit" className="btn-primary px-3 py-2 text-xs">
-                          <Check className="h-3.5 w-3.5" /> Mark paid
-                        </button>
-                      </form>
-                      <form action={rejectWithdrawalAction}>
-                        <input type="hidden" name="id" value={w.id} />
-                        <button type="submit" className="btn-danger px-3 py-2 text-xs">
-                          <X className="h-3.5 w-3.5" /> Reject
-                        </button>
-                      </form>
+                    <div className="w-full space-y-2">
+                      <input
+                        name="note"
+                        form={`wdr-${w.id}`}
+                        placeholder="Review note (visible in email, e.g. Approved)"
+                        className="input py-2 text-xs"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <form id={`wdr-${w.id}`} action={approveWithdrawalAction}>
+                          <input type="hidden" name="id" value={w.id} />
+                          <button type="submit" className="btn-primary px-3 py-2 text-xs">
+                            <Check className="h-3.5 w-3.5" /> Approve
+                          </button>
+                        </form>
+                        <form action={rejectWithdrawalAction}>
+                          <input type="hidden" name="id" value={w.id} />
+                          <button type="submit" className="btn-danger px-3 py-2 text-xs">
+                            <X className="h-3.5 w-3.5" /> Decline
+                          </button>
+                        </form>
+                        <form action={cancelWithdrawalAdminAction}>
+                          <input type="hidden" name="id" value={w.id} />
+                          <button type="submit" className="btn-ghost px-3 py-2 text-xs">Cancel</button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -198,6 +230,7 @@ export default async function AdminPage() {
                   <th className="py-2.5 font-medium">Daily</th>
                   <th className="py-2.5 font-medium">Capital</th>
                   <th className="py-2.5 font-medium">Cycle</th>
+                  <th className="py-2.5 font-medium">Unlock</th>
                   <th className="py-2.5 text-right font-medium">Status</th>
                 </tr>
               </thead>
@@ -205,12 +238,18 @@ export default async function AdminPage() {
                 {bots.map((b) => (
                   <tr key={b.id} className="border-b border-white/[0.04] last:border-0">
                     <td className="py-3">
-                      <p className="font-medium text-white">{b.name}</p>
-                      <p className="font-mono text-[10px] text-slate-500">{b.slug}</p>
+                      <div className="flex items-center gap-2">
+                        <img src={b.logo || "/brand/vornex-mark.png"} alt="" className="h-7 w-7 rounded-lg border border-white/10 bg-black/40 object-contain p-0.5" />
+                        <div>
+                          <p className="font-medium text-white">{b.name}</p>
+                          <p className="font-mono text-[10px] text-slate-500">{b.slug}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 font-mono text-xs text-neon-cyan">{b.daily_min}–{b.daily_max}%</td>
                     <td className="py-3 font-mono text-xs text-slate-300">{money(b.min, { compact: true })}–{money(b.max, { compact: true })}</td>
                     <td className="py-3 font-mono text-xs text-slate-400">{b.duration}d</td>
+                    <td className="py-3"><span className="badge border-brand/30 bg-brand/10 text-brand-bright">L{(b as BotType & { required_referral_level?: number }).required_referral_level ?? 0}</span></td>
                     <td className="py-3 text-right">
                       <form action={toggleBotAction}>
                         <input type="hidden" name="id" value={b.id} />
@@ -227,7 +266,7 @@ export default async function AdminPage() {
           <div className="mt-6 border-t border-white/5 pt-5">
             <h3 className="text-sm font-semibold text-white">Create new bot</h3>
             <div className="mt-3">
-              <CreateBotForm />
+              <BotForm levels={levels.map((l) => ({ level: l.level, name: l.name }))} />
             </div>
           </div>
         </section>
@@ -275,7 +314,7 @@ export default async function AdminPage() {
                   <tr key={d.id} className="border-b border-white/[0.04] last:border-0">
                     <td className="py-2.5 text-slate-300">{d.user_email}</td>
                     <td className="py-2.5 font-mono text-slate-400">{money(d.amount)}</td>
-                    <td className="py-2.5 text-right"><span className={`badge ${statusColor(d.status)}`}>{d.status}</span></td>
+                    <td className="py-2.5 text-right"><span className={`badge ${statusColor(d.status)}`}>{statusLabel(d.status)}</span></td>
                     <td className="py-2.5 text-right font-mono text-[10px] text-slate-500">{dateTime(d.created_at)}</td>
                   </tr>
                 ))}
@@ -290,7 +329,7 @@ export default async function AdminPage() {
                   <tr key={w.id} className="border-b border-white/[0.04] last:border-0">
                     <td className="py-2.5 text-slate-300">{w.user_email}</td>
                     <td className="py-2.5 font-mono text-slate-400">{money(w.amount)}</td>
-                    <td className="py-2.5 text-right"><span className={`badge ${statusColor(w.status)}`}>{w.status}</span></td>
+                    <td className="py-2.5 text-right"><span className={`badge ${statusColor(w.status)}`}>{statusLabel(w.status)}</span></td>
                     <td className="py-2.5 text-right font-mono text-[10px] text-slate-500">{dateTime(w.created_at)}</td>
                   </tr>
                 ))}

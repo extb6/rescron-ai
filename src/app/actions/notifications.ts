@@ -83,6 +83,14 @@ export async function createTicketAction(_prev: ActionState, formData: FormData)
     title: "Support ticket received",
     body: `We received "${subject}". Our team typically replies within 24 hours.`,
     link: "/app/help",
+    email: {
+      event: "support_ticket",
+      headline: "We received your support request.",
+      details: [
+        { label: "Subject", value: subject },
+        { label: "Category", value: category },
+      ],
+    },
   });
   await notifyAdmins({
     kind: "support",

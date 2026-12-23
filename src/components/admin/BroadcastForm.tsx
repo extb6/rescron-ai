@@ -57,6 +57,10 @@ export function BroadcastForm({ users, initialUserId }: { users: Recipient[]; in
         <span className="label">Action link (optional)</span>
         <input name="link" placeholder="/app/trade" className="input font-mono text-xs" />
       </label>
+      <label className="flex items-center gap-2 text-xs text-slate-300">
+        <input type="checkbox" name="send_email" defaultChecked className="h-4 w-4 accent-brand" />
+        Also send the branded announcement email
+      </label>
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="btn-primary px-5 py-2.5 text-sm">

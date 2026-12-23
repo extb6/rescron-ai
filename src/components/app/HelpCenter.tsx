@@ -18,7 +18,7 @@ type Ticket = {
 const FAQ = [
   {
     q: "How do I fund my account?",
-    a: "Open Deposits from the sidebar, choose a method (USDT, BTC, ETH or USDC), enter the amount and send the exact total to the generated address. Admin confirmation credits your balance and sends a notification.",
+    a: "Open Deposits from the sidebar, choose a method (USDT, BTC, ETH or USDC), enter the amount and send the exact total to the generated address. Once approved, your balance is credited and a notification and email are sent.",
   },
   {
     q: "How does multi-asset margin trading work?",
@@ -34,7 +34,7 @@ const FAQ = [
   },
   {
     q: "What are the trading fees and leverage limits?",
-    a: "Fees are set by the admin and shown in the order ticket before you confirm. Leverage caps depend on asset class: bonds up to 3x, stocks and ETFs up to 5x, and other markets up to their listed maximum.",
+    a: "Fees are shown in the order ticket before you confirm. Leverage caps depend on asset class: bonds up to 3x, stocks and ETFs up to 5x, and other markets up to their listed maximum.",
   },
 ];
 

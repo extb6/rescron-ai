@@ -6,6 +6,7 @@ import { createSession, destroySession, hashPassword, verifyPassword } from "@/l
 import { accrueUser } from "@/lib/profit";
 import { notifyAdmins, notifyUser } from "@/lib/notify";
 import { getControls } from "@/lib/controls";
+import { syncReferralLevel } from "@/lib/bonuses";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -66,7 +67,32 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     title: "Welcome to VornexChain",
     body: "Your account is ready. Explore 40+ markets, activate an AI portfolio or make your first deposit.",
     link: "/app",
+    email: {
+      event: "welcome",
+      headline: `Welcome aboard, ${name.split(" ")[0]}.`,
+      details: [
+        { label: "Username", value: `@${username}` },
+        { label: "Referral code", value: code },
+      ],
+    },
   });
+  if (referredBy) {
+    await notifyUser(referredBy, {
+      kind: "bonus",
+      title: `${name} joined using your link`,
+      body: "Your referral network is growing. Invite more traders to unlock level rewards and plan access.",
+      link: "/app/referrals",
+      email: {
+        event: "referral_signup",
+        headline: `${name} joined your network.`,
+        details: [
+          { label: "New member", value: name },
+          { label: "Username", value: `@${username}` },
+        ],
+      },
+    });
+    await syncReferralLevel(referredBy).catch(() => {});
+  }
   await notifyAdmins({
     kind: "account",
     title: "New account registered",
@@ -96,6 +122,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   }
   await createSession({ id: user.id, role: user.role, email: user.email });
   await accrueUser(user.id).catch(() => {});
+  await syncReferralLevel(user.id).catch(() => {});
   if (next && next.startsWith("/") && !next.startsWith("//")) redirect(next);
   redirect(user.role === "admin" ? "/admin" : "/app");
 }

@@ -27,8 +27,24 @@ export default async function AdminSettingsPage() {
             deposit_fee_pct: String(numSetting(settings, "deposit_fee_pct", 1)),
             withdraw_min: String(numSetting(settings, "withdraw_min", 20)),
             withdraw_fee_pct: String(numSetting(settings, "withdraw_fee_pct", 1)),
+            transfer_fee_pct: String(numSetting(settings, "transfer_fee_pct", 1)),
+            transfer_fee_fixed: String(numSetting(settings, "transfer_fee_fixed", 0)),
+            transfer_min: String(numSetting(settings, "transfer_min", 10)),
+            transfer_max: String(numSetting(settings, "transfer_max", 10000)),
+            transfer_daily_limit: String(numSetting(settings, "transfer_daily_limit", 50000)),
+            referral_pct: String(numSetting(settings, "referral_pct", 5)),
           }}
         />
+      </section>
+
+      <section className="neon-card max-w-3xl p-5 sm:p-6">
+        <h2 className="text-sm font-semibold text-white">How internal transfers work</h2>
+        <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-400">
+          <li>Transfers are limited to active trader accounts and can be paused in User-End Controls.</li>
+          <li>The fee is calculated as fixed fee + percentage of the amount, and deducted from the sender.</li>
+          <li>Minimum, maximum and 24-hour limits are enforced on every transfer.</li>
+          <li>Both sender and recipient receive an in-app notification and a branded email.</li>
+        </ul>
       </section>
 
       <section className="neon-card max-w-3xl p-5 sm:p-6">

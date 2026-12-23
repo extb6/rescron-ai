@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
-import { money, pct, shortDate, statusColor } from "@/lib/format";
+import { money, pct, statusColor } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
+import { getUserReferralLevel } from "@/lib/bonuses";
 import { ActivateBotForm } from "@/components/app/ActivateBotForm";
 import type { Bot, Activation } from "@/lib/types";
 
@@ -15,10 +16,11 @@ export default async function BotsPage() {
   const user = await requireUser();
   const controls = await getControls();
 
-  const [botsRes, actsRes, histRes] = await Promise.all([
+  const [botsRes, actsRes, histRes, levelInfo] = await Promise.all([
     sql<Bot>(
       `SELECT id, name, slug, tagline, daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
-              min::float8 AS min, max::float8 AS max, duration, duration_type, status, color, logo
+              min::float8 AS min, max::float8 AS max, duration, duration_type, status, color, logo,
+              required_referral_level
        FROM bots WHERE status = TRUE ORDER BY id ASC`,
     ),
     sql<Activation>(
@@ -32,9 +34,10 @@ export default async function BotsPage() {
     sql<{ id: number; bot_name: string; profit: number; profit_percent: number; created_at: string }>(
       `SELECT h.id, b.name AS bot_name, h.profit::float8 AS profit, h.profit_percent::float8 AS profit_percent, h.created_at
        FROM bot_histories h JOIN bots b ON b.id = h.bot_id
-       WHERE h.user_id = $1 ORDER BY h.created_at DESC LIMIT 12`,
+       WHERE h.user_id = $1 ORDER BY h.id DESC LIMIT 12`,
       [user.id],
     ),
+    getUserReferralLevel(user.id),
   ]);
 
   const bots = botsRes.rows;
@@ -78,12 +81,12 @@ export default async function BotsPage() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <span className={`flex h-11 w-11 items-center justify-center rounded-xl border bg-black/50 ${accent.ring} ${accent.text}`}>
-                    <BotIcon className="h-5 w-5" />
+                    {bot.logo ? <img src={bot.logo} alt="" className="h-9 w-9 object-contain" /> : <BotIcon className="h-5 w-5" />}
                   </span>
                   <div>
                     <h2 className="font-semibold text-white">{bot.name}</h2>
                     <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-                      {bot.duration} {bot.duration_type}
+                      {bot.duration} {bot.duration_type} · L{bot.required_referral_level ?? 0}
                     </p>
                   </div>
                 </div>
@@ -99,7 +102,7 @@ export default async function BotsPage() {
                 <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> Daily profit credited automatically</li>
                 <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> Full capital returned at cycle end</li>
               </ul>
-              <ActivateBotForm bot={bot} balance={user.balance} />
+              <ActivateBotForm bot={bot} balance={user.balance} userLevel={levelInfo.current?.level ?? 0} />
             </div>
           );
         })}
@@ -122,7 +125,7 @@ export default async function BotsPage() {
                     <div>
                       <p className="text-sm font-semibold text-white">{a.bot_name}</p>
                       <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                        #{a.id} · started {shortDate(a.created_at)}
+                        #{a.id} · {a.bot_name}
                       </p>
                     </div>
                     <span className={`badge ${statusColor(a.status)}`}>{a.status}</span>
@@ -170,7 +173,6 @@ export default async function BotsPage() {
             <table className="w-full min-w-[520px] text-left text-sm">
               <thead>
                 <tr className="border-b border-white/5 font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                  <th className="py-2.5 font-medium">Date</th>
                   <th className="py-2.5 font-medium">Bot</th>
                   <th className="py-2.5 text-right font-medium">Return</th>
                   <th className="py-2.5 text-right font-medium">Profit</th>
@@ -179,7 +181,6 @@ export default async function BotsPage() {
               <tbody>
                 {histories.map((h) => (
                   <tr key={h.id} className="border-b border-white/[0.04] last:border-0">
-                    <td className="py-3 font-mono text-xs text-slate-400">{shortDate(h.created_at)}</td>
                     <td className="py-3 text-slate-200">{h.bot_name}</td>
                     <td className="py-3 text-right font-mono text-xs text-neon-cyan">{pct(h.profit_percent)}</td>
                     <td className="py-3 text-right font-mono font-semibold text-neon-lime">+{money(h.profit)}</td>

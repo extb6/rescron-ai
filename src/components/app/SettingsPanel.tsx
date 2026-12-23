@@ -125,7 +125,7 @@ export function SettingsPanel({
               <Toggle name="notify_wallet" label="Wallet & transfers" hint="Deposits, withdrawals, confirmations and incoming transfers" checked={prefs.notify_wallet !== "false"} />
               <Toggle name="notify_bots" label="AI portfolio payouts" hint="Daily profit credits and cycle completions" checked={prefs.notify_bots !== "false"} />
               <Toggle name="notify_security" label="Security alerts" hint="Password changes and account status changes" checked={prefs.notify_security !== "false"} />
-              <Toggle name="notify_announcements" label="Announcements" hint="Platform news and broadcasts from the admin team" checked={prefs.notify_announcements !== "false"} />
+              <Toggle name="notify_announcements" label="Announcements" hint="Platform news and broadcasts" checked={prefs.notify_announcements !== "false"} />
             </PrefsForm>
           </div>
         </section>

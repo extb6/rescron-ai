@@ -79,17 +79,6 @@ function signed(value: number, digits = 2): string {
   return `${sign}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
-function timeAgo(value: string): string {
-  const diff = Date.now() - new Date(value).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
-
 export function TradeTerminal({
   quotes,
   initialSymbol,
@@ -651,7 +640,7 @@ export function TradeTerminal({
                     <td className="px-5 py-3">
                       <p className="font-semibold text-white">{p.symbol}</p>
                       <p className="text-[10px] text-slate-500">
-                        {p.product} · {timeAgo(p.opened_at)}
+                        {p.product} · {p.leverage}×
                       </p>
                     </td>
                     <td className="px-3 py-3">
@@ -735,8 +724,7 @@ export function TradeTerminal({
                     <td className="px-5 py-3">
                       <p className="font-semibold text-white">{p.symbol}</p>
                       <p className="text-[10px] text-slate-500">
-                        {p.closed_at ? timeAgo(p.closed_at) : "—"}
-                        {p.closed_at && p.closed_at !== p.opened_at ? ` · held ${timeAgo(p.opened_at).replace(" ago", "")}` : ""}
+                        {p.product} · {p.side.toUpperCase()} · {p.leverage}×
                       </p>
                     </td>
                     <td className="px-3 py-3">

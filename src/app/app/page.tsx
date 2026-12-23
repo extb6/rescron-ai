@@ -6,6 +6,7 @@ import {
   Bot,
   ChevronRight,
   CircleDollarSign,
+  Gift,
   Clock,
   RefreshCw,
   TrendingUp,
@@ -13,8 +14,9 @@ import {
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { money, num, pct, shortDate, statusColor, timeAgo } from "@/lib/format";
+import { money, statusColor, statusLabel } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
+import { getBonusSummary, getUserReferralLevel } from "@/lib/bonuses";
 import { ProfitChart } from "@/components/app/ProfitChart";
 import { syncProfitsAction } from "@/app/actions/bots";
 import { getNotifications } from "@/lib/notify";
@@ -33,7 +35,7 @@ type Tx = { id: number; type: string; amount: number; description: string; statu
 export default async function DashboardPage() {
   const user = await requireUser();
 
-  const [statsRes, actsRes, txRes, histRes, notifs] = await Promise.all([
+  const [statsRes, actsRes, txRes, histRes, notifs, bonusSummary, referralInfo] = await Promise.all([
     sql<Stats>(
       `SELECT
          (SELECT balance::float8 FROM users WHERE id = $1) AS balance,
@@ -62,6 +64,8 @@ export default async function DashboardPage() {
       [user.id],
     ),
     getNotifications("user", user.id, 4),
+    getBonusSummary(user.id),
+    getUserReferralLevel(user.id),
   ]);
 
   const stats = statsRes.rows[0] ?? { balance: 0, total_profit: 0, active_capital: 0, active_bots: 0 };
@@ -122,6 +126,38 @@ export default async function DashboardPage() {
           </div>
         ))}
       </div>
+
+      <section className="neon-card relative overflow-hidden border-neon-violet/25 bg-gradient-to-r from-neon-violet/[0.12] via-ink-900 to-brand/[0.08] p-5 sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-neon-violet/20 blur-3xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-neon-violet/30 bg-neon-violet/15 text-neon-violet">
+              <Gift className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="eyebrow">Rewards &amp; bonuses</p>
+              <p className="mt-1 font-mono text-3xl font-bold text-white num">{money(bonusSummary.bonusBalance)}</p>
+              <p className="mt-1 text-xs text-slate-400">
+                {money(bonusSummary.totalEarned)} total rewards earned · {bonusSummary.availableCount} reward{bonusSummary.availableCount === 1 ? "" : "s"} ready to transfer
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="rounded-xl border border-brand/25 bg-ink-950/60 px-3.5 py-2">
+              <p className="text-[9px] uppercase tracking-widest text-slate-500">Referral level</p>
+              <p className="font-mono text-xs font-semibold text-brand-bright">
+                L{referralInfo.current?.level ?? 0}{referralInfo.current ? ` · ${referralInfo.current.name}` : ""}
+              </p>
+            </div>
+            <Link href="/app/bonuses" className="btn-primary px-4 py-2.5 text-xs">
+              Bonus overview <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link href="/app/referrals" className="btn-ghost px-4 py-2.5 text-xs">
+              Referrals
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <Link
         href="/app/trade"
@@ -190,7 +226,7 @@ export default async function DashboardPage() {
                       />
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>Started {shortDate(a.created_at)}</span>
+                      <span>Auto-compounding returns</span>
                       <span>{active ? `${daysRemaining(a.expires_at)}d left` : "Completed"}</span>
                     </div>
                   </div>
@@ -227,7 +263,7 @@ export default async function DashboardPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm text-slate-200">{t.description}</p>
-                      <p className="font-mono text-[11px] text-slate-500">{timeAgo(t.created_at)}</p>
+                      <p className="text-[11px] uppercase tracking-wider text-slate-500">{statusLabel(t.status)}</p>
                     </div>
                   </div>
                   <span className={`shrink-0 font-mono text-sm font-semibold ${t.type === "credit" ? "text-neon-lime" : "text-neon-pink"}`}>
@@ -245,11 +281,13 @@ export default async function DashboardPage() {
           <div className="mt-4 grid gap-2.5">
             {[
               { href: "/app/deposits", label: "Deposit funds", sub: "USDT, BTC, ETH, USDC", icon: ArrowDownToLine, color: "text-neon-cyan" },
-              { href: "/app/withdrawals", label: "Request withdrawal", sub: "Fast admin review", icon: Wallet, color: "text-neon-violet" },
+              { href: "/app/withdrawals", label: "Request withdrawal", sub: "Fast review & email confirmation", icon: Wallet, color: "text-neon-violet" },
               { href: "/app/transfers", label: "Internal transfer", sub: "Send to another member", icon: ArrowLeftRight, color: "text-neon-cyan" },
               { href: "/app/settings", label: "Account settings", sub: "Security, alerts & preferences", icon: Settings2, color: "text-neon-amber" },
               { href: "/app/help", label: "Help & support", sub: "FAQs and support tickets", icon: LifeBuoy, color: "text-neon-lime" },
-              { href: "/app/referrals", label: "Invite & earn 5%", sub: "Share your referral link", icon: CircleDollarSign, color: "text-neon-lime" },
+              { href: "/app/plans", label: "Feature plans", sub: "Activate plans across all features", icon: CircleDollarSign, color: "text-neon-cyan" },
+              { href: "/app/bonuses", label: "Bonuses & rewards", sub: "Claim rewards to available balance", icon: Gift, color: "text-neon-violet" },
+              { href: "/app/referrals", label: "Invite & earn", sub: "Share your referral link", icon: CircleDollarSign, color: "text-neon-lime" },
             ].map((a) => (
               <Link key={a.href} href={a.href} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-3 transition hover:border-neon-violet/40 hover:bg-white/[0.04]">
                 <span className="flex items-center gap-3">
@@ -291,7 +329,6 @@ export default async function DashboardPage() {
                   </p>
                   <p className="truncate text-[11px] text-slate-500">{n.body}</p>
                 </div>
-                <span className="shrink-0 font-mono text-[10px] text-slate-600" suppressHydrationWarning>{timeAgo(n.created_at)}</span>
               </Link>
             ))}
           </div>

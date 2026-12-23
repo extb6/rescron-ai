@@ -1,6 +1,7 @@
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 import { INSTRUMENTS, getInstrument } from "./instruments";
 import { priceAt } from "./market";
+import { FEATURES } from "./features";
 
 type GlobalDb = {
   pool?: Pool;
@@ -57,9 +58,19 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   withdraw_min: "20",
   withdraw_fee_pct: "1",
   transfer_fee_pct: "1",
+  transfer_fee_fixed: "0",
+  transfer_min: "10",
+  transfer_max: "10000",
+  transfer_daily_limit: "50000",
+  transfers_enabled: "true",
+  plans_enabled: "true",
+  referral_pct: "5",
+  admin_email: "admin@rescron.ai",
+  email_from: "no-reply@vornexchain.pro",
+  email_from_name: "VornexChain",
+  email_enabled: "true",
   trade_fee_pct: "0.05",
   trade_min_margin: "10",
-  referral_pct: "5",
   maintenance_mode: "false",
   signup_enabled: "true",
   trading_enabled: "true",
@@ -269,15 +280,129 @@ async function initSchema(): Promise<void> {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      CREATE TABLE IF NOT EXISTS referral_levels (
+        id SERIAL PRIMARY KEY,
+        level INTEGER UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        min_referrals INTEGER NOT NULL DEFAULT 0,
+        bonus_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        description TEXT NOT NULL DEFAULT '',
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS bonus_rules (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        feature_slug TEXT NOT NULL DEFAULT 'all',
+        trigger_event TEXT NOT NULL DEFAULT 'plan_activation',
+        reward_type TEXT NOT NULL DEFAULT 'fixed',
+        amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        percentage NUMERIC(6,2) NOT NULL DEFAULT 0,
+        description TEXT NOT NULL DEFAULT '',
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS bonus_rewards (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        rule_id INTEGER REFERENCES bonus_rules(id) ON DELETE SET NULL,
+        category TEXT NOT NULL DEFAULT 'bonus',
+        feature_slug TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        amount NUMERIC(16,2) NOT NULL,
+        status TEXT NOT NULL DEFAULT 'available',
+        reference TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        settled_at TIMESTAMPTZ
+      );
+
+      CREATE TABLE IF NOT EXISTS plans (
+        id SERIAL PRIMARY KEY,
+        feature_slug TEXT NOT NULL DEFAULT 'stocks-etfs',
+        name TEXT NOT NULL,
+        tagline TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        amount_type TEXT NOT NULL DEFAULT 'range',
+        min_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        max_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        fixed_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        duration INTEGER NOT NULL DEFAULT 30,
+        daily_min NUMERIC(6,2) NOT NULL DEFAULT 0,
+        daily_max NUMERIC(6,2) NOT NULL DEFAULT 0,
+        required_referral_level INTEGER NOT NULL DEFAULT 0,
+        icon TEXT NOT NULL DEFAULT '',
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS plan_activations (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        plan_id INTEGER NOT NULL REFERENCES plans(id),
+        capital NUMERIC(16,2) NOT NULL,
+        profit NUMERIC(16,2) NOT NULL DEFAULT 0,
+        expires_at TIMESTAMPTZ NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        last_accrued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        ended_notified BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS plan_histories (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        activation_id INTEGER NOT NULL REFERENCES plan_activations(id) ON DELETE CASCADE,
+        plan_id INTEGER NOT NULL REFERENCES plans(id),
+        profit NUMERIC(16,2) NOT NULL,
+        profit_percent NUMERIC(6,2) NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS transfers (
+        id SERIAL PRIMARY KEY,
+        sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount NUMERIC(16,2) NOT NULL,
+        fee NUMERIC(16,2) NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS email_logs (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        to_email TEXT NOT NULL,
+        event TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'sent',
+        provider TEXT NOT NULL DEFAULT '',
+        error TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
       CREATE INDEX IF NOT EXISTS idx_positions_user ON positions(user_id, opened_at DESC);
       CREATE INDEX IF NOT EXISTS idx_positions_open ON positions(status, user_id);
       CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_notifications_audience ON notifications(audience, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_tickets_user ON support_tickets(user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_bonus_rewards_user ON bonus_rewards(user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_plan_activations_user ON plan_activations(user_id, status);
+      CREATE INDEX IF NOT EXISTS idx_transfers_sender ON transfers(sender_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_logs_created ON email_logs(created_at DESC);
     `);
 
     // Forward-compatible column additions for existing deployments.
     await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS bonus_balance NUMERIC(16,2) NOT NULL DEFAULT 0");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_level INTEGER NOT NULL DEFAULT 0");
+    await client.query("ALTER TABLE bots ADD COLUMN IF NOT EXISTS required_referral_level INTEGER NOT NULL DEFAULT 0");
+    await client.query("ALTER TABLE bot_activations ADD COLUMN IF NOT EXISTS ended_notified BOOLEAN NOT NULL DEFAULT FALSE");
 
     const botCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM bots");
     if (Number(botCount.rows[0].count) === 0) {
@@ -315,6 +440,74 @@ async function initSchema(): Promise<void> {
 
     for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
       await client.query("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING", [key, value]);
+    }
+    if (process.env.ADMIN_EMAIL) {
+      await client.query("UPDATE settings SET value = $1 WHERE key = 'admin_email'", [process.env.ADMIN_EMAIL.toLowerCase()]);
+    }
+
+    const levelCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM referral_levels");
+    if (Number(levelCount.rows[0].count) === 0) {
+      const levels = [
+        { level: 1, name: "Trailblazer", min_referrals: 1, bonus_amount: 10, description: "Kick off your referral network." },
+        { level: 2, name: "Builder", min_referrals: 3, bonus_amount: 35, description: "Grow your circle of traders." },
+        { level: 3, name: "Strategist", min_referrals: 5, bonus_amount: 75, description: "Unlock premium plan eligibility." },
+        { level: 4, name: "Partner", min_referrals: 10, bonus_amount: 200, description: "Scale your network and rewards." },
+        { level: 5, name: "Ambassador", min_referrals: 25, bonus_amount: 600, description: "Top-tier community leadership." },
+      ];
+      for (const l of levels) {
+        await client.query(
+          `INSERT INTO referral_levels (level, name, min_referrals, bonus_amount, description)
+           VALUES ($1,$2,$3,$4,$5) ON CONFLICT (level) DO NOTHING`,
+          [l.level, l.name, l.min_referrals, l.bonus_amount, l.description],
+        );
+      }
+    }
+
+    const ruleCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM bonus_rules");
+    if (Number(ruleCount.rows[0].count) === 0) {
+      const rules = [
+        { name: "Welcome activation reward", feature_slug: "all", trigger_event: "plan_activation", reward_type: "fixed", amount: 10, percentage: 0, description: "Credited when you activate any feature plan." },
+        { name: "AI Portfolio launch reward", feature_slug: "ai-bots", trigger_event: "bot_activation", reward_type: "fixed", amount: 15, percentage: 0, description: "Credited on your first AI portfolio activation." },
+        { name: "First deposit bonus", feature_slug: "all", trigger_event: "first_deposit", reward_type: "fixed", amount: 10, percentage: 0, description: "Credited after your first approved deposit." },
+      ];
+      for (const r of rules) {
+        await client.query(
+          `INSERT INTO bonus_rules (name, feature_slug, trigger_event, reward_type, amount, percentage, description)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+          [r.name, r.feature_slug, r.trigger_event, r.reward_type, r.amount, r.percentage, r.description],
+        );
+      }
+    }
+
+    const planCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM plans");
+    if (Number(planCount.rows[0].count) === 0) {
+      for (const f of FEATURES) {
+        const tiers = [
+          { suffix: "Starter", amount_type: "range", min_amount: 100, max_amount: 999, fixed_amount: 0, daily_min: 1.2, daily_max: 2.4, required_referral_level: 0 },
+          { suffix: "Pro", amount_type: "fixed", min_amount: 0, max_amount: 0, fixed_amount: 1500, daily_min: 2.0, daily_max: 3.6, required_referral_level: 1 },
+          { suffix: "Elite", amount_type: "range", min_amount: 5000, max_amount: 25000, fixed_amount: 0, daily_min: 3.0, daily_max: 5.2, required_referral_level: 2 },
+        ];
+        for (const t of tiers) {
+          await client.query(
+            `INSERT INTO plans (feature_slug, name, tagline, description, amount_type, min_amount, max_amount, fixed_amount,
+                                duration, daily_min, daily_max, required_referral_level, icon)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,30,$9,$10,$11,'')`,
+            [
+              f.slug,
+              `${f.name} ${t.suffix}`,
+              `${t.amount_type === "fixed" ? "Fixed allocation" : "Flexible allocation"} · ${f.badge}`,
+              `Dedicated ${f.name.toLowerCase()} allocation with daily returns credited to your available balance and full capital returned at cycle end.`,
+              t.amount_type,
+              t.min_amount,
+              t.max_amount,
+              t.fixed_amount,
+              t.daily_min,
+              t.daily_max,
+              t.required_referral_level,
+            ],
+          );
+        }
+      }
     }
 
     const bcrypt = await import("bcryptjs");

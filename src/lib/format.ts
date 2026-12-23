@@ -73,6 +73,34 @@ export function timeAgo(value: string | Date): string {
   return `${days}d ago`;
 }
 
+/** Clean user-facing status wording — never references who performed an action. */
+export function statusLabel(status: string): string {
+  switch (String(status).toLowerCase()) {
+    case "completed":
+    case "approved":
+    case "paid":
+      return "Approved";
+    case "rejected":
+    case "declined":
+      return "Declined";
+    case "cancelled":
+    case "canceled":
+      return "Cancelled";
+    case "pending":
+      return "Pending";
+    case "active":
+      return "Active";
+    case "available":
+      return "Available";
+    case "transferred":
+      return "Transferred";
+    case "liquidated":
+      return "Liquidated";
+    default:
+      return status;
+  }
+}
+
 export function statusColor(status: string): string {
   switch (status) {
     case "completed":

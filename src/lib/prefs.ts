@@ -6,7 +6,7 @@ export const DEFAULT_PREFS: Record<string, string> = {
   notify_bots: "true",
   notify_security: "true",
   notify_announcements: "true",
-  notify_email: "false",
+  notify_email: "true",
   compact_view: "false",
   currency: "USD",
   timezone: "UTC",

@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
-import { money, shortDate, statusColor } from "@/lib/format";
+import { money, statusColor, statusLabel } from "@/lib/format";
 import { methodLabel } from "@/lib/market";
+import { cancelDepositAction } from "@/app/actions/wallet";
 import { DepositForm } from "@/components/app/DepositForm";
 import type { Deposit } from "@/lib/types";
 
@@ -42,7 +43,7 @@ export default async function DepositsPage() {
           </div>
           <div className="mt-5 flex gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[11px] leading-relaxed text-slate-400">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-neon-amber" />
-            After creating a deposit, send the exact amount to the generated address. An admin confirms it and credits your balance.
+            After creating a deposit, send the exact amount to the generated address. You&apos;ll be notified and emailed once it is approved.
           </div>
         </div>
 
@@ -75,12 +76,20 @@ export default async function DepositsPage() {
                           {money(d.amount)} <span className="font-normal text-slate-400">· {methodLabel(d.method)}</span>
                         </p>
                       </div>
-                      <span className={`badge ${statusColor(d.status)}`}>{d.status}</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`badge ${statusColor(d.status)}`}>{statusLabel(d.status)}</span>
+                        {d.status === "pending" && (
+                          <form action={cancelDepositAction}>
+                            <input type="hidden" name="id" value={d.id} />
+                            <button type="submit" className="text-[11px] text-slate-400 hover:text-neon-red">Cancel</button>
+                          </form>
+                        )}
+                      </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
                       <span className="break-all font-mono text-[11px] text-slate-400">{d.address}</span>
                       <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500">
-                        <Copy className="h-3 w-3" /> {shortDate(d.created_at)}
+                        <Copy className="h-3 w-3" /> Wallet address
                       </span>
                     </div>
                   </div>

@@ -76,8 +76,9 @@ export function AdminUserActions({ user, isSelf }: { user: RowUser; isSelf: bool
               <option value="debit">Debit</option>
             </select>
             <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount USD" className="input py-2 text-xs" />
-            <input name="note" placeholder="Reason / note" className="input py-2 text-xs" />
+            <input name="note" placeholder="Review note (shown to user, e.g. Deposit or Credited)" className="input py-2 text-xs" />
           </div>
+          <p className="mt-2 text-[10px] text-slate-500">This review text is used verbatim as the user&apos;s transaction description.</p>
           <div className="mt-2 flex items-center gap-2">
             <button type="submit" disabled={pending} className="btn-primary px-3 py-1.5 text-[11px]">
               {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Apply

@@ -1,0 +1,144 @@
+import { sql, withTransaction } from "./db";
+import { getControls } from "./controls";
+import { money } from "./format";
+import { notifyUser } from "./notify";
+import { applyBonusRules, syncReferralLevel } from "./bonuses";
+import { FEATURE_BY_SLUG } from "./features";
+
+export type Plan = {
+  id: number;
+  feature_slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  amount_type: "range" | "fixed";
+  min_amount: number;
+  max_amount: number;
+  fixed_amount: number;
+  duration: number;
+  daily_min: number;
+  daily_max: number;
+  required_referral_level: number;
+  icon: string;
+  status: boolean;
+  created_at: string;
+};
+
+export async function getPlans(featureSlug?: string): Promise<Plan[]> {
+  const res = await sql<Plan>(
+    featureSlug
+      ? `SELECT id, feature_slug, name, tagline, description, amount_type,
+                min_amount::float8 AS min_amount, max_amount::float8 AS max_amount,
+                fixed_amount::float8 AS fixed_amount, duration,
+                daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
+                required_referral_level, icon, status, created_at
+         FROM plans WHERE status = TRUE AND feature_slug = $1 ORDER BY required_referral_level ASC, id ASC`
+      : `SELECT id, feature_slug, name, tagline, description, amount_type,
+                min_amount::float8 AS min_amount, max_amount::float8 AS max_amount,
+                fixed_amount::float8 AS fixed_amount, duration,
+                daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
+                required_referral_level, icon, status, created_at
+         FROM plans WHERE status = TRUE ORDER BY feature_slug ASC, required_referral_level ASC, id ASC`,
+    featureSlug ? [featureSlug] : [],
+  );
+  return res.rows;
+}
+
+export function planAmountLabel(plan: Pick<Plan, "amount_type" | "min_amount" | "max_amount" | "fixed_amount">): string {
+  if (plan.amount_type === "fixed") return money(plan.fixed_amount);
+  return `${money(plan.min_amount)} – ${money(plan.max_amount)}`;
+}
+
+export function featureName(slug: string): string {
+  return FEATURE_BY_SLUG.get(slug)?.name ?? (slug === "ai-bots" ? "AI Bots" : slug.replace(/-/g, " "));
+}
+
+export async function activatePlan(
+  userId: number,
+  planId: number,
+  amount: number,
+): Promise<{ ok: boolean; error?: string; plan?: Plan }> {
+  const controls = await getControls();
+  if (!controls.plans_enabled) return { ok: false, error: "Plan activations are temporarily paused." };
+  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: "Enter a valid amount." };
+
+  try {
+    const plan = await withTransaction(async (client) => {
+      const pRes = await client.query<Plan>(
+        `SELECT id, feature_slug, name, tagline, description, amount_type,
+                min_amount::float8 AS min_amount, max_amount::float8 AS max_amount,
+                fixed_amount::float8 AS fixed_amount, duration,
+                daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
+                required_referral_level, icon, status, created_at
+         FROM plans WHERE id = $1 FOR SHARE`,
+        [planId],
+      );
+      const p = pRes.rows[0];
+      if (!p || !p.status) throw new Error("This plan is not available right now.");
+
+      const uRes = await client.query<{ balance: string; referral_level: number; name: string; email: string }>(
+        "SELECT balance::text, referral_level, name, email FROM users WHERE id = $1 FOR UPDATE",
+        [userId],
+      );
+      const u = uRes.rows[0];
+      if (!u) throw new Error("Account not found.");
+      if (u.referral_level < p.required_referral_level) {
+        throw new Error(`This plan unlocks at referral level ${p.required_referral_level}. Invite more traders to reach it.`);
+      }
+
+      if (p.amount_type === "fixed") {
+        if (Math.abs(amount - p.fixed_amount) > 0.001) {
+          throw new Error(`This is a fixed plan. The amount is ${money(p.fixed_amount)}.`);
+        }
+      } else if (amount < p.min_amount || amount > p.max_amount) {
+        throw new Error(`Amount must be between ${money(p.min_amount)} and ${money(p.max_amount)}.`);
+      }
+
+      if (Number(u.balance) < amount) throw new Error("Insufficient balance. Deposit funds first.");
+
+      const expiresAt = new Date(Date.now() + p.duration * 86_400_000);
+      await client.query("UPDATE users SET balance = balance - $1 WHERE id = $2", [amount.toFixed(2), userId]);
+      await client.query(
+        `INSERT INTO plan_activations (user_id, plan_id, capital, expires_at, status, last_accrued_at)
+         VALUES ($1,$2,$3,$4,'active',NOW())`,
+        [userId, p.id, amount.toFixed(2), expiresAt.toISOString()],
+      );
+      await client.query(
+        `INSERT INTO transactions (user_id, type, amount, description) VALUES ($1,'debit',$2,$3)`,
+        [userId, amount.toFixed(2), `Plan [${p.name}] activated`],
+      );
+      return p;
+    });
+
+    const feature = featureName(plan.feature_slug);
+    await notifyUser(userId, {
+      kind: "plan",
+      title: `${plan.name} activated`,
+      body: `${money(amount)} allocated to ${feature}. Daily returns accrue automatically and capital returns at cycle end.`,
+      link: "/app/plans",
+      email: {
+        event: "plan_activated",
+        headline: `${plan.name} is live.`,
+        details: [
+          { label: "Feature", value: feature },
+          { label: "Plan", value: plan.name },
+          { label: "Allocation", value: money(amount) },
+          { label: "Duration", value: `${plan.duration} days` },
+          { label: "Daily return", value: `${plan.daily_min}% – ${plan.daily_max}%` },
+        ],
+        ctaHref: "/app/plans",
+      },
+    });
+    await applyBonusRules({
+      userId,
+      featureSlug: plan.feature_slug,
+      triggerEvent: "plan_activation",
+      baseAmount: amount,
+      reference: `PLAN-${plan.id}`,
+    });
+    await syncReferralLevel(userId).catch(() => {});
+    return { ok: true, plan };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not activate plan." };
+  }
+}

@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { sendEventEmail, sendUserEmail, type EmailEvent } from "./email";
 
 export type AppNotification = {
   id: number;
@@ -12,6 +13,19 @@ export type AppNotification = {
   created_at: string;
 };
 
+export type EmailPayload = {
+  event: EmailEvent;
+  subject?: string;
+  headline?: string;
+  intro?: string;
+  message?: string;
+  details?: { label: string; value: string }[];
+  ctaLabel?: string;
+  ctaHref?: string;
+  footnote?: string;
+  force?: boolean;
+};
+
 type NotifyInput = {
   userId?: number | null;
   audience?: "user" | "admin";
@@ -19,12 +33,14 @@ type NotifyInput = {
   title: string;
   body?: string;
   link?: string;
+  email?: EmailPayload;
 };
 
-/** Create one notification. Failures never break the underlying business action. */
+/** Create one notification and optionally dispatch its branded event email. Failures never break the business action. */
 export async function notify(input: NotifyInput): Promise<void> {
   try {
-    if (input.userId && (input.audience ?? "user") === "user") {
+    const isUser = (input.audience ?? "user") === "user";
+    if (input.userId && isUser) {
       const kind = input.kind ?? "system";
       const gate =
         kind === "trade" ? "notify_trades" :
@@ -35,7 +51,10 @@ export async function notify(input: NotifyInput): Promise<void> {
           "SELECT value FROM user_prefs WHERE user_id = $1 AND key = $2",
           [input.userId, gate],
         );
-        if (pref.rows[0]?.value === "false") return;
+        if (pref.rows[0]?.value === "false") {
+          if (input.email?.force) await sendUserEmail(input.userId, input.email);
+          return;
+        }
       }
     }
     await sql(
@@ -50,6 +69,13 @@ export async function notify(input: NotifyInput): Promise<void> {
         input.link ?? "",
       ],
     );
+    if (input.email) {
+      if (input.userId && isUser) {
+        await sendUserEmail(input.userId, input.email);
+      } else {
+        await sendEventEmail({ ...input.email, to: "admin@rescron.ai" });
+      }
+    }
   } catch {
     /* notification delivery is best-effort */
   }
@@ -63,19 +89,34 @@ export function notifyAdmins(input: Omit<NotifyInput, "userId" | "audience">): P
   return notify({ ...input, audience: "admin" });
 }
 
-/** Fan out a broadcast to every non-admin account. */
+/** Fan out a broadcast to every non-admin account, with optional email delivery. */
 export async function notifyAllUsers(input: Omit<NotifyInput, "userId" | "audience">): Promise<void> {
   try {
-    await sql(
-      `INSERT INTO notifications (user_id, audience, kind, title, body, link)
-       SELECT id, 'user', $1, $2, $3, $4 FROM users
+    const res = await sql<{ id: number; name: string; email: string }>(
+      `SELECT id, name, email FROM users
        WHERE role = 'user' AND status <> 'suspended'
          AND NOT EXISTS (
            SELECT 1 FROM user_prefs p
            WHERE p.user_id = users.id AND p.key = 'notify_announcements' AND p.value = 'false'
          )`,
-      [input.kind ?? "announcement", input.title, input.body ?? "", input.link ?? ""],
     );
+    for (const u of res.rows) {
+      await sql(
+        `INSERT INTO notifications (user_id, audience, kind, title, body, link)
+         VALUES ($1,'user',$2,$3,$4,$5)`,
+        [u.id, input.kind ?? "announcement", input.title, input.body ?? "", input.link ?? ""],
+      );
+      if (input.email) {
+        await sendEventEmail({
+          ...input.email,
+          to: u.email,
+          userId: u.id,
+          name: u.name,
+          headline: input.email.headline || input.title,
+          message: input.email.message || input.body,
+        });
+      }
+    }
   } catch {
     /* best-effort */
   }

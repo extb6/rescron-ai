@@ -1,7 +1,7 @@
 import { ArrowDownToLine, ArrowUpRight, Receipt } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { dateTime, money, statusColor } from "@/lib/format";
+import { money, statusColor, statusLabel } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
 export const metadata = { title: "Transactions" };
@@ -55,7 +55,6 @@ export default async function TransactionsPage() {
                   <th className="py-2.5 font-medium">Type</th>
                   <th className="py-2.5 font-medium">Description</th>
                   <th className="py-2.5 font-medium">Status</th>
-                  <th className="py-2.5 text-right font-medium">Date</th>
                   <th className="py-2.5 text-right font-medium">Amount</th>
                 </tr>
               </thead>
@@ -68,8 +67,7 @@ export default async function TransactionsPage() {
                       </span>
                     </td>
                     <td className="py-3 text-slate-200">{t.description}</td>
-                    <td className="py-3"><span className={`badge ${statusColor(t.status)}`}>{t.status}</span></td>
-                    <td className="py-3 text-right font-mono text-xs text-slate-400">{dateTime(t.created_at)}</td>
+                    <td className="py-3"><span className={`badge ${statusColor(t.status)}`}>{statusLabel(t.status)}</span></td>
                     <td className={`py-3 text-right font-mono font-semibold ${t.type === "credit" ? "text-neon-lime" : "text-neon-pink"}`}>
                       {t.type === "credit" ? "+" : "-"}{money(t.amount)}
                     </td>
