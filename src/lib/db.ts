@@ -98,7 +98,7 @@ async function initSchema(): Promise<void> {
     // backend is pinned for the whole transaction and the lock releases on COMMIT/ROLLBACK.
     await client.query("BEGIN");
     await client.query("SET LOCAL statement_timeout = '20000'");
-    await client.query("SELECT pg_advisory_xact_lock(91726341)");
+    await client.query("SELECT pg_advisory_xact_lock(91726342)");
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
