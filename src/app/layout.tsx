@@ -1,39 +1,58 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
-
-const space = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space",
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
+import { Preloader } from "@/components/site/Preloader";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://vornexchain.pro"),
   title: {
-    default: "Rescron AI — Effortless Trading, Consistent Gains",
-    template: "%s · Rescron AI",
+    default: "VornexChain — AI trading across every market",
+    template: "%s · VornexChain",
   },
   description:
-    "Rescron AI uses advanced AI robots trained on extensive trading data and algorithms to analyze market trends and execute profitable trades with high precision.",
-  icons: { icon: "/brand/favicon.png" },
+    "VornexChain pairs autonomous AI portfolios with direct access to stocks, ETFs, bonds, commodities, crypto, forex, futures and margin trading — all in one unified terminal.",
+  applicationName: "VornexChain",
+  keywords: [
+    "AI trading",
+    "multi-asset investing",
+    "stocks",
+    "ETFs",
+    "bonds",
+    "commodities",
+    "crypto",
+    "forex",
+    "futures",
+    "margin trading",
+  ],
+  openGraph: {
+    title: "VornexChain — AI trading across every market",
+    description:
+      "One account. Ten market features. Autonomous AI portfolios and a full multi-asset trading terminal.",
+    type: "website",
+    siteName: "VornexChain",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "VornexChain — AI trading across every market",
+    description:
+      "One account. Ten market features. Autonomous AI portfolios and a full multi-asset trading terminal.",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#04050a",
+  themeColor: "#05080f",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${space.variable} ${mono.variable}`}>
-      <body className="min-h-screen bg-ink-950 font-sans text-slate-100 antialiased">{children}</body>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+      <body className="min-h-screen bg-ink-950 font-sans text-slate-100 antialiased">
+        <Preloader />
+        {children}
+      </body>
     </html>
   );
 }

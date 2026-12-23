@@ -126,3 +126,65 @@ export async function createBotAction(_prev: ActionState, formData: FormData): P
   revalidatePath("/app/bots");
   return { success: `Bot "${name}" created.` };
 }
+
+/* ---------- Trading desk ---------- */
+
+export async function forceClosePositionAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isFinite(id)) return;
+  const { closePosition } = await import("@/lib/trade");
+  await closePosition(id);
+  revalidatePath("/admin/trading");
+  revalidatePath("/admin");
+  revalidatePath("/app/trade");
+  revalidatePath("/app/portfolio");
+}
+
+/* ---------- Market registry ---------- */
+
+export async function toggleInstrumentAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const symbol = String(formData.get("symbol") || "");
+  if (!symbol) return;
+  await sql("UPDATE instruments SET enabled = NOT enabled, updated_at = NOW() WHERE symbol = $1", [symbol]);
+  revalidatePath("/admin/markets");
+  revalidatePath("/markets");
+  revalidatePath("/app/trade");
+}
+
+export async function toggleFeaturedAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const symbol = String(formData.get("symbol") || "");
+  if (!symbol) return;
+  await sql("UPDATE instruments SET featured = NOT featured, updated_at = NOW() WHERE symbol = $1", [symbol]);
+  revalidatePath("/admin/markets");
+  revalidatePath("/markets");
+}
+
+/* ---------- Platform settings ---------- */
+
+export async function saveSettingsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const { setSetting } = await import("@/lib/settings");
+
+  const feePct = Number(formData.get("trade_fee_pct"));
+  const minMargin = Number(formData.get("trade_min_margin"));
+  const depositMin = Number(formData.get("deposit_min"));
+  const withdrawMin = Number(formData.get("withdraw_min"));
+
+  if (![feePct, minMargin, depositMin, withdrawMin].every(Number.isFinite)) {
+    return { error: "All numeric fields must be valid numbers." };
+  }
+  if (feePct < 0 || feePct > 5) return { error: "Trading fee must be between 0% and 5%." };
+  if (minMargin < 1) return { error: "Minimum margin must be at least $1." };
+
+  await setSetting("trade_fee_pct", String(feePct));
+  await setSetting("trade_min_margin", String(minMargin));
+  await setSetting("deposit_min", String(depositMin));
+  await setSetting("withdraw_min", String(withdrawMin));
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/app/trade");
+  return { success: "Settings saved. New orders use the updated fees immediately." };
+}

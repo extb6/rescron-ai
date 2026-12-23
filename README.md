@@ -1,4 +1,4 @@
-# Rescron AI — Neon Edition
+# Rescron AI — VornexChain Edition
 
 [![CI](https://github.com/extb6/rescron-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/extb6/rescron-ai/actions/workflows/ci.yml)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/extb6/rescron-ai)
@@ -6,7 +6,7 @@
 ![Rescron AI landing page](docs/landing.png)
 
 
-A complete rewrite of the original Rescron AI PHP/Laravel trading script as a modern **Next.js 15 (App Router) + TypeScript + Neon Postgres** application, redesigned with a neon interface and built to run on **GitHub** and deploy on **Vercel**.
+A complete rewrite of the original Rescron AI PHP/Laravel trading script as a modern **Next.js 15 (App Router) + TypeScript + Neon Postgres** application, rebuilt with the VornexChain visual identity (ink-and-blue palette, original logo, favicon and preloader) while keeping the neon AI accents. Built to run on **GitHub** and deploy on **Vercel** as a single full-stack app.
 
 > ⚠️ **Demo software.** Trading profits are simulated by the app's own logic. It is not connected to a real exchange or payment processor. Do not use it to solicit real funds.
 
@@ -25,15 +25,29 @@ A complete rewrite of the original Rescron AI PHP/Laravel trading script as a mo
 
 ## Features
 
-- **Neon landing page** — animated hero terminal, live market ticker, AI signal feed, live trade table, pricing portfolios, testimonials, FAQ.
-- **Accounts** — register / login / logout, referral codes, profile editing, password change, optional KYC submission.
-- **AI bots** — 3 seeded portfolios (Nova, Pulse, Apex) with configurable capital ranges and durations. Activating a bot debits your balance and opens a position.
-- **Daily profit engine** — accrues once per 24h per position at a random rate between the bot's `daily_min` and `daily_max`, credits profit to balance, logs `bot_histories` + `transactions`, returns capital when the cycle ends. Runs on page load, on "Sync profits", and via Vercel Cron.
-- **Wallet** — crypto deposits (USDT/BTC/ETH/USDC) with generated reference + address, withdrawal requests with 1% fee, internal P2P transfers, full transaction ledger.
-- **Referrals** — unique link, invited list, 5% commission on a referral's first confirmed deposit.
-- **Admin panel** (`/admin`) — approve/reject deposits and withdrawals, toggle bots, create new bots, view users and recent activity.
+### Public site
+- **Landing page** — animated hero terminal, live market ticker, AI signal feed, portfolio cards, FAQ, VornexChain logo + preloader.
+- **Feature pages** (`/features` + 10 dedicated pages) — Stocks & ETFs, Crypto Assets, Fixed Income, Commodities, Stocks, Bonds, ETFs, Futures Trading, Margin Trading, Forex Trading. Each has a full explanation, workflow, specs and an **interactive animated simulator**.
+- **Market board** (`/markets`, `/markets/[slug]`) — filter 40+ instruments across 7 asset classes, live chart with 5 ranges, key statistics, 24h range strip, related markets.
 
-![Rescron AI dashboard](docs/dashboard.png)
+### Trading (user side)
+- **Trading terminal** (`/app/trade`, `/app/trade/[slug]`) — pick any market, long or short with 1x–30x isolated margin, live chart, order ticket with notional/units/fee/liquidation preview, live P&L polling, close single or all positions, full trade history.
+- **Asset classes & products** — Stocks, ETFs, Bonds (Fixed Income), Commodities, Crypto, Forex and Futures. Product label and leverage caps follow the asset class (bonds 3x, stocks/ETFs 5x, others up to instrument max).
+- **Portfolio** (`/app/portfolio`) — account value, allocation by asset class, open exposure, realized/unrealized P&L and win rate.
+
+### AI portfolios & wallet
+- **Accounts** — register / login / logout, referral codes, profile editing, password change, optional KYC submission.
+- **AI bots** — 3 seeded portfolios (Nova, Pulse, Apex) with configurable capital ranges and durations.
+- **Daily profit engine** — accrues once per 24h per position, logs `bot_histories` + `transactions`, runs on page load, on "Sync profits", and via Vercel Cron.
+- **Wallet** — crypto deposits (USDT/BTC/ETH/USDC), withdrawal requests, internal P2P transfers, full transaction ledger.
+
+### Admin panel (`/admin`)
+- **Overview** — approve/reject deposits and withdrawals, toggle and create bots, view users and recent activity.
+- **Trading desk** (`/admin/trading`) — live book of every open position across users with notional, margin and unrealized P&L; force-close any position.
+- **Markets** (`/admin/markets`) — open/close individual instruments and toggle featured markets; closed markets are blocked from new orders immediately.
+- **Settings** (`/admin/settings`) — trading fee, minimum margin, deposit/withdrawal minimums and fees, stored in Postgres and applied instantly without redeploy.
+
+![Trading terminal](docs/trade.png)
 
 ## Tech stack
 
@@ -74,7 +88,7 @@ The schema is created automatically on first request (`src/lib/db.ts`), together
 | Trader | `demo@rescron.ai` | `Demo#2025` |
 | Admin | `admin@rescron.ai` | `Rescron#2025` |
 
-The demo user is seeded with sample positions and 30 days of profit history (set `SEED_DEMO=false` to disable). Admin credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+The demo user is seeded with sample AI portfolios, open positions across asset classes and 30 days of profit history (set `SEED_DEMO=false` to disable). Admin credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; the demo email can be overridden with `DEMO_EMAIL`.
 
 ## Environment variables
 
@@ -85,6 +99,7 @@ The demo user is seeded with sample positions and 30 days of profit history (set
 | `ADMIN_EMAIL` | – | Seeded admin email (default `admin@rescron.ai`) |
 | `ADMIN_PASSWORD` | – | Seeded admin password (default `Rescron#2025`) |
 | `SEED_DEMO` | – | Set `false` to skip the demo trader account |
+| `DEMO_EMAIL` | – | Demo trader email (default `demo@rescron.ai`) |
 | `CRON_SECRET` | – | If set, Vercel Cron must send `Authorization: Bearer <CRON_SECRET>` to `/api/cron/accrue` |
 
 ## Deploy to Vercel
@@ -115,19 +130,30 @@ src/
   app/
     page.tsx                 # Neon landing page
     login/, register/        # Auth pages
+    features/, features/[slug]  # Feature index + 10 interactive feature pages
+    markets/, markets/[slug]    # Market board + instrument detail
     app/                     # Authenticated dashboard (layout + pages)
       page.tsx               # Overview: stats, profit chart, positions, transactions
+      trade/, trade/[slug]   # Multi-asset trading terminal
+      portfolio/             # Allocation, exposure, realized P&L
       bots/                  # Activate & manage AI bots
       deposits/, withdrawals/, transactions/, transfers/, referrals/, profile/
-    admin/                   # Admin panel (approvals, bots, users)
-    actions/                 # Server Actions (auth, bots, wallet, profile, admin)
+    admin/                   # Admin panel: overview, trading, markets, settings
+    actions/                 # Server Actions (auth, bots, wallet, trade, profile, admin)
+    api/markets/             # Live quote feed
+    api/markets/history/     # Chart history per symbol/range
     api/health/              # GET /api/health — DB connectivity check
     api/cron/accrue/         # GET /api/cron/accrue — daily profit accrual (cron)
-  components/                # Site, app and admin UI components
+  components/                # Site, app, markets, features and admin UI components
   lib/
     db.ts                    # Neon/pg pool, schema bootstrap + seed
     auth.ts                  # JWT sessions, bcrypt, route guards
     profit.ts                # Daily accrual engine
+    instruments.ts           # 40+ instruments across 7 asset classes
+    market.ts, quotes.ts     # Simulated price engine + enabled-market filter
+    trade.ts, products.ts    # Positions, P&L, liquidation, leverage caps
+    settings.ts              # DB-backed platform settings
+    features.ts              # Feature page content model
     market.ts, format.ts, types.ts
 ```
 
@@ -146,3 +172,4 @@ src/
 - All balance-changing actions run inside SQL transactions with `SELECT ... FOR UPDATE` row locks.
 - Never commit `.env.local`; rotate `JWT_SECRET` and admin credentials before going live.
 - The deposit addresses are **placeholders for demo purposes** — replace them with real wallet infrastructure before accepting funds.
+- Market prices, P&L and settlement in the trading terminal are **simulated** by `src/lib/market.ts`; no real orders are routed to an exchange.

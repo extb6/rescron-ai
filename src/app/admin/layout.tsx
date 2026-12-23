@@ -3,6 +3,7 @@ import { ArrowLeft, LogOut, ShieldCheck } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/site/Logo";
+import { AdminTabs } from "@/components/admin/AdminTabs";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </header>
+      <div className="relative border-b border-white/5 bg-ink-950/60">
+        <div className="mx-auto w-full max-w-7xl px-4 py-2.5 sm:px-6 lg:px-8">
+          <AdminTabs />
+        </div>
+      </div>
       <main className="relative mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
     </div>
   );

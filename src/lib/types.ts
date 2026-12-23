@@ -8,6 +8,7 @@ export type User = {
   referral_code: string;
   referred_by: number | null;
   kyc_status: string;
+  status?: string;
   created_at: string;
 };
 

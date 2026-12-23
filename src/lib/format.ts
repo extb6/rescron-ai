@@ -16,6 +16,24 @@ export function money(value: number, opts: { compact?: boolean } = {}): string {
   }).format(n);
 }
 
+export function signedMoney(value: number): string {
+  const n = Number.isFinite(value) ? value : 0;
+  const abs = money(Math.abs(n));
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${abs}`;
+}
+
+export function compactNum(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+}
+
+export function priceStr(value: number, decimals = 2): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+}
+
 export function num(value: number, digits = 2): string {
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: digits,

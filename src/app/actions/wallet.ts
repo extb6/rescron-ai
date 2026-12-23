@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
 import { DEPOSIT_METHODS, methodAddress, methodLabel } from "@/lib/market";
+import { getSettings, numSetting } from "@/lib/settings";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -16,10 +17,13 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
   const method = String(formData.get("method") || "");
   const amount = Number(formData.get("amount"));
   if (!DEPOSIT_METHODS.some((m) => m.id === method)) return { error: "Choose a valid payment method." };
-  if (!Number.isFinite(amount) || amount < 10) return { error: "Minimum deposit is $10." };
+  const settings = await getSettings();
+  const minDeposit = numSetting(settings, "deposit_min", 10);
+  const feePct = numSetting(settings, "deposit_fee_pct", 1);
+  if (!Number.isFinite(amount) || amount < minDeposit) return { error: `Minimum deposit is $${minDeposit}.` };
   if (amount > 100000) return { error: "Maximum single deposit is $100,000." };
 
-  const fee = Math.round(amount * 0.01 * 100) / 100;
+  const fee = Math.round(amount * (feePct / 100) * 100) / 100;
   const reference = ref("DEP");
   await sql(
     `INSERT INTO deposits (user_id, ref, method, amount, fee, status, address)
@@ -40,15 +44,18 @@ export async function createWithdrawalAction(_prev: ActionState, formData: FormD
   const amount = Number(formData.get("amount"));
   if (!DEPOSIT_METHODS.some((m) => m.id === method)) return { error: "Choose a valid withdrawal method." };
   if (address.length < 12) return { error: "Enter a valid wallet address." };
-  if (!Number.isFinite(amount) || amount < 20) return { error: "Minimum withdrawal is $20." };
+  const settings = await getSettings();
+  const minWithdraw = numSetting(settings, "withdraw_min", 20);
+  const feePct = numSetting(settings, "withdraw_fee_pct", 1);
+  if (!Number.isFinite(amount) || amount < minWithdraw) return { error: `Minimum withdrawal is $${minWithdraw}.` };
 
-  const fee = Math.round(amount * 0.01 * 100) / 100;
+  const fee = Math.round(amount * (feePct / 100) * 100) / 100;
   const total = amount + fee;
   try {
     await withTransaction(async (client) => {
       const res = await client.query<{ balance: string }>("SELECT balance FROM users WHERE id = $1 FOR UPDATE", [user.id]);
       const balance = Number(res.rows[0].balance);
-      if (balance < total) throw new Error(`Insufficient balance. You need $${total.toFixed(2)} including the 1% fee.`);
+      if (balance < total) throw new Error(`Insufficient balance. You need $${total.toFixed(2)} including the ${feePct}% fee.`);
       await client.query("UPDATE users SET balance = balance - $1 WHERE id = $2", [total.toFixed(2), user.id]);
       await client.query(
         `INSERT INTO withdrawals (user_id, ref, method, address, amount, fee, status)

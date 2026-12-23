@@ -13,7 +13,7 @@ function clean(value: FormDataEntryValue | null): string {
 
 function makeReferralCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "RC";
+  let code = "VX";
   for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
 }
@@ -65,13 +65,16 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 
   if (!email || !password) return { error: "Email and password are required." };
 
-  const res = await sql<{ id: number; role: string; email: string; password_hash: string }>(
-    "SELECT id, role, email, password_hash FROM users WHERE email = $1",
+  const res = await sql<{ id: number; role: string; email: string; password_hash: string; status: string }>(
+    "SELECT id, role, email, password_hash, status FROM users WHERE email = $1",
     [email],
   );
   const user = res.rows[0];
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     return { error: "Invalid email or password." };
+  }
+  if (user.status === "suspended") {
+    return { error: "This account has been suspended. Contact support." };
   }
   await createSession({ id: user.id, role: user.role, email: user.email });
   await accrueUser(user.id).catch(() => {});

@@ -9,6 +9,8 @@ import {
   Gift,
   LayoutDashboard,
   LogOut,
+  CandlestickChart,
+  PieChart,
   Receipt,
   ShieldCheck,
   UserRound,
@@ -19,6 +21,8 @@ import { Logo } from "@/components/site/Logo";
 
 const NAV = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/app/trade", label: "Trade", icon: CandlestickChart },
+  { href: "/app/portfolio", label: "Portfolio", icon: PieChart },
   { href: "/app/bots", label: "AI Bots", icon: Bot },
   { href: "/app/deposits", label: "Deposits", icon: CreditCard },
   { href: "/app/withdrawals", label: "Withdrawals", icon: Wallet },

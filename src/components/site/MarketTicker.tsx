@@ -1,44 +1,53 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { COINS } from "@/lib/market";
 
-type Tick = { symbol: string; price: number; change: number };
+export type TickerQuote = {
+  symbol: string;
+  price: number;
+  changePct: number;
+  decimals: number;
+  category: string;
+};
 
-export function MarketTicker() {
-  const [ticks, setTicks] = useState<Tick[]>(() =>
-    COINS.map((c) => ({ symbol: c.symbol, price: c.price, change: c.change })),
-  );
+function formatPrice(q: TickerQuote): string {
+  const raw = q.price.toLocaleString("en-US", {
+    minimumFractionDigits: q.decimals,
+    maximumFractionDigits: q.decimals,
+  });
+  return q.category === "Forex" ? raw : `$${raw}`;
+}
+
+export function MarketTicker({ initial }: { initial: TickerQuote[] }) {
+  const [quotes, setQuotes] = useState<TickerQuote[]>(initial);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setTicks((prev) =>
-        prev.map((t) => {
-          const drift = (Math.random() - 0.49) * 0.0028;
-          const price = Math.max(0.0001, t.price * (1 + drift));
-          const change = Math.max(-9.9, Math.min(9.9, t.change + drift * 100));
-          return { ...t, price, change };
-        }),
-      );
-    }, 2200);
+    const id = setInterval(async () => {
+      try {
+        const res = await fetch("/api/markets", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { quotes?: TickerQuote[] };
+        if (Array.isArray(data.quotes)) {
+          setQuotes(data.quotes.map((q) => ({ symbol: q.symbol, price: q.price, changePct: q.changePct, decimals: q.decimals, category: q.category })));
+        }
+      } catch {
+        /* keep last values */
+      }
+    }, 20_000);
     return () => clearInterval(id);
   }, []);
 
-  const row = [...ticks, ...ticks];
+  const row = [...quotes, ...quotes];
 
   return (
-    <div className="relative overflow-hidden border-y border-white/5 bg-black/40 py-3">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-ink-950 to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-ink-950 to-transparent" />
+    <div className="ticker-mask relative overflow-hidden border-y border-white/[0.06] bg-ink-900/40 py-3">
       <div className="flex w-max animate-marquee items-center gap-8 px-4">
-        {row.map((t, i) => (
-          <div key={`${t.symbol}-${i}`} className="flex items-center gap-2 font-mono text-xs">
-            <span className="font-semibold text-white">{t.symbol}</span>
-            <span className="text-slate-400">
-              ${t.price.toLocaleString("en-US", { maximumFractionDigits: t.price < 1 ? 4 : 2, minimumFractionDigits: 2 })}
-            </span>
-            <span className={t.change >= 0 ? "text-neon-lime" : "text-neon-red"}>
-              {t.change >= 0 ? "▲" : "▼"} {Math.abs(t.change).toFixed(2)}%
+        {row.map((q, i) => (
+          <div key={`${q.symbol}-${i}`} className="flex items-center gap-2 font-mono text-[11px]">
+            <span className="font-semibold text-white">{q.symbol}</span>
+            <span className="num text-slate-400">{formatPrice(q)}</span>
+            <span className={`num ${q.changePct >= 0 ? "text-up" : "text-down"}`}>
+              {q.changePct >= 0 ? "▲" : "▼"} {Math.abs(q.changePct).toFixed(2)}%
             </span>
           </div>
         ))}

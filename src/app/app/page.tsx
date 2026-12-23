@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowDownToLine,
+  CandlestickChart,
   ArrowUpRight,
   Bot,
   ChevronRight,
@@ -118,6 +119,26 @@ export default async function DashboardPage() {
           </div>
         ))}
       </div>
+
+      <Link
+        href="/app/trade"
+        className="neon-card group flex flex-col items-start justify-between gap-4 border-brand/20 bg-gradient-to-r from-brand/10 via-ink-900 to-ink-900 p-5 sm:flex-row sm:items-center"
+      >
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand/30 bg-brand/15 text-brand-bright">
+            <CandlestickChart className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-white">Trade stocks, ETFs, bonds, commodities, crypto, forex &amp; futures</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Long or short with isolated margin, live P&amp;L and instant settlement to your wallet.
+            </p>
+          </div>
+        </div>
+        <span className="btn-primary shrink-0 px-4 py-2.5 text-xs">
+          Open terminal <ChevronRight className="h-3.5 w-3.5" />
+        </span>
+      </Link>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="neon-card">
