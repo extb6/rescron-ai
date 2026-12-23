@@ -1,0 +1,75 @@
+export function money(value: number, opts: { compact?: boolean } = {}): string {
+  const n = Number.isFinite(value) ? value : 0;
+  if (opts.compact && Math.abs(n) >= 1000) {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(n);
+  }
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+}
+
+export function num(value: number, digits = 2): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function pct(value: number, digits = 2): string {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(digits)}%`;
+}
+
+export function shortDate(value: string | Date): string {
+  const d = typeof value === "string" ? new Date(value) : value;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function dateTime(value: string | Date): string {
+  const d = typeof value === "string" ? new Date(value) : value;
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function timeAgo(value: string | Date): string {
+  const d = typeof value === "string" ? new Date(value) : value;
+  const diff = Math.max(0, Date.now() - d.getTime());
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+export function statusColor(status: string): string {
+  switch (status) {
+    case "completed":
+    case "active":
+    case "approved":
+    case "verified":
+      return "text-neon-lime border-neon-lime/30 bg-neon-lime/10";
+    case "pending":
+    case "processing":
+      return "text-neon-amber border-neon-amber/30 bg-neon-amber/10";
+    case "rejected":
+    case "failed":
+    case "cancelled":
+      return "text-neon-red border-neon-red/30 bg-neon-red/10";
+    default:
+      return "text-slate-300 border-white/10 bg-white/5";
+  }
+}

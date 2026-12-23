@@ -1,0 +1,85 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { sql } from "@/lib/db";
+import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
+import { accrueUser } from "@/lib/profit";
+
+export type ActionState = { error?: string; success?: string };
+
+function clean(value: FormDataEntryValue | null): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function makeReferralCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "RC";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+export async function registerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const name = clean(formData.get("name"));
+  const username = clean(formData.get("username")).toLowerCase();
+  const email = clean(formData.get("email")).toLowerCase();
+  const password = clean(formData.get("password"));
+  const referral = clean(formData.get("referral")).toUpperCase();
+
+  if (!name || !username || !email || !password) return { error: "All fields are required." };
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return { error: "Username must be 3-20 characters (letters, numbers, underscore)." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email address." };
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+
+  const existing = await sql("SELECT id FROM users WHERE email = $1 OR username = $2", [email, username]);
+  if (existing.rowCount && existing.rowCount > 0) return { error: "An account with that email or username already exists." };
+
+  let referredBy: number | null = null;
+  if (referral) {
+    const ref = await sql<{ id: number }>("SELECT id FROM users WHERE referral_code = $1", [referral]);
+    if (ref.rowCount === 0) return { error: "Invalid referral code." };
+    referredBy = ref.rows[0].id;
+  }
+
+  const hash = await hashPassword(password);
+  let code = makeReferralCode();
+  for (let i = 0; i < 5; i++) {
+    const clash = await sql("SELECT id FROM users WHERE referral_code = $1", [code]);
+    if (!clash.rowCount) break;
+    code = makeReferralCode();
+  }
+
+  const inserted = await sql<{ id: number; role: string; email: string }>(
+    `INSERT INTO users (name, username, email, password_hash, referral_code, referred_by)
+     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, role, email`,
+    [name, username, email, hash, code, referredBy],
+  );
+  const user = inserted.rows[0];
+  await createSession({ id: user.id, role: user.role, email: user.email });
+  redirect("/app");
+}
+
+export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const email = clean(formData.get("email")).toLowerCase();
+  const password = clean(formData.get("password"));
+  const next = clean(formData.get("next"));
+
+  if (!email || !password) return { error: "Email and password are required." };
+
+  const res = await sql<{ id: number; role: string; email: string; password_hash: string }>(
+    "SELECT id, role, email, password_hash FROM users WHERE email = $1",
+    [email],
+  );
+  const user = res.rows[0];
+  if (!user || !(await verifyPassword(password, user.password_hash))) {
+    return { error: "Invalid email or password." };
+  }
+  await createSession({ id: user.id, role: user.role, email: user.email });
+  await accrueUser(user.id).catch(() => {});
+  if (next && next.startsWith("/") && !next.startsWith("//")) redirect(next);
+  redirect(user.role === "admin" ? "/admin" : "/app");
+}
+
+export async function logoutAction(): Promise<void> {
+  await destroySession();
+  redirect("/");
+}
