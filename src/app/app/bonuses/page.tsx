@@ -7,6 +7,7 @@ import { money, statusLabel } from "@/lib/format";
 import { featureName } from "@/lib/plans";
 import { settleBonusesFormAction } from "@/app/actions/rewards";
 import { SubmitButton } from "@/components/app/SubmitButton";
+import { StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Bonuses & Rewards" };
 export const dynamic = "force-dynamic";
@@ -37,34 +38,11 @@ export default async function BonusesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-          <p className="eyebrow">Rewards center</p>
-          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Bonuses &amp; Rewards</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Every bonus earned from plans, deposits, referrals and milestone rewards — transfer to your available balance anytime.
-          </p>
-        </div>
-        <Link href="/app/plans" className="btn-primary shrink-0 px-4 py-2.5 text-xs">
-          Browse feature plans <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Bonus balance", value: money(summary.bonusBalance), icon: Gift, accent: "text-neon-violet" },
-          { label: "Total rewards earned", value: money(summary.totalEarned), icon: Sparkles, accent: "text-neon-lime" },
-          { label: "Transferred to balance", value: money(summary.totalTransferred), icon: Wallet, accent: "text-neon-cyan" },
-          { label: "Ready to transfer", value: String(summary.availableCount), icon: ArrowRight, accent: "text-neon-amber" },
-        ].map((s) => (
-          <div key={s.label} className="stat-tile neon-card p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{s.label}</p>
-              <s.icon className={`h-4 w-4 ${s.accent}`} />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-white num">{s.value}</p>
-          </div>
-        ))}
+        <StatTile label="Bonus balance" value={money(summary.bonusBalance)} icon={Gift} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub="Available to transfer" />
+        <StatTile label="Total rewards earned" value={money(summary.totalEarned)} icon={Sparkles} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="All-time bonuses" />
+        <StatTile label="Transferred to balance" value={money(summary.totalTransferred)} icon={Wallet} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Moved to wallet" />
+        <StatTile label="Ready to transfer" value={String(summary.availableCount)} icon={ArrowRight} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" sub="Rewards unlocked" />
       </div>
 
       {summary.bonusBalance > 0 && (
@@ -85,9 +63,17 @@ export default async function BonusesPage() {
       )}
 
       <div className="neon-card">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">All bonus rewards</h2>
-          <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{rewards.length} entries</span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-white">All bonus rewards</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Every bonus from plans, deposits, referrals and milestones.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">{rewards.length} entries</span>
+            <Link href="/app/plans" className="btn-ghost px-3.5 py-2 text-[11px]">
+              Browse feature plans <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
         {rewards.length === 0 ? (
           <div className="mt-8 flex flex-col items-center text-center">

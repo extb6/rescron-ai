@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { money, statusColor, statusLabel } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
+import { EmptyState, StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Transactions" };
 export const dynamic = "force-dynamic";
@@ -20,25 +21,10 @@ export default async function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-        <p className="eyebrow">Ledger</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Transactions</h1>
-        <p className="mt-1 text-sm text-slate-400">Every credit and debit on your account, in one place.</p>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="neon-card">
-          <p className="text-[11px] uppercase tracking-widest text-slate-500">Total credits</p>
-          <p className="mt-2 font-mono text-2xl font-bold text-neon-lime">+{money(credits)}</p>
-        </div>
-        <div className="neon-card">
-          <p className="text-[11px] uppercase tracking-widest text-slate-500">Total debits</p>
-          <p className="mt-2 font-mono text-2xl font-bold text-neon-pink">-{money(debits)}</p>
-        </div>
-        <div className="neon-card">
-          <p className="text-[11px] uppercase tracking-widest text-slate-500">Entries</p>
-          <p className="mt-2 font-mono text-2xl font-bold text-white">{txs.length}</p>
-        </div>
+        <StatTile label="Total credits" value={`+${money(credits)}`} icon={ArrowDownToLine} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="Money in" />
+        <StatTile label="Total debits" value={`-${money(debits)}`} icon={ArrowUpRight} accent="text-neon-pink" ring="border-neon-pink/25 bg-neon-pink/10" sub="Money out" />
+        <StatTile label="Entries" value={txs.length} icon={Receipt} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Last 100 records" />
       </div>
 
       <div className="neon-card">
@@ -46,7 +32,9 @@ export default async function TransactionsPage() {
           <Receipt className="h-4 w-4 text-neon-cyan" /> Transaction history
         </h2>
         {txs.length === 0 ? (
-          <p className="mt-6 text-sm text-slate-500">No transactions yet.</p>
+          <div className="mt-4">
+            <EmptyState icon={Receipt} title="No transactions yet" description="Deposits, payouts and trades will show up here as soon as they happen." />
+          </div>
         ) : (
           <div className="mt-4 overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[640px] text-left text-sm">

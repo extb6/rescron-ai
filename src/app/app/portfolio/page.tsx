@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getUserPositions } from "@/lib/trade";
 import { CATEGORY_META, type Category } from "@/lib/instruments";
 import { money, pct, shortDate } from "@/lib/format";
+import { StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Portfolio" };
 export const dynamic = "force-dynamic";
@@ -43,39 +44,17 @@ export default async function PortfolioPage() {
   const totalAlloc = allocation.reduce((sum, [, v]) => sum + v.margin, 0) || 1;
 
   const cards = [
-    { label: "Account value", value: money(equity), sub: "Cash + margin + unrealized", icon: Wallet, tone: "text-white" },
-    { label: "Available cash", value: money(Number(user.balance)), sub: "Ready to deploy", icon: PieChart, tone: "text-white" },
-    { label: "Unrealized P&L", value: `${unrealized >= 0 ? "+" : "−"}${money(Math.abs(unrealized))}`, sub: `${open.length} open position${open.length === 1 ? "" : "s"}`, icon: TrendingUp, tone: unrealized >= 0 ? "text-up" : "text-down" },
-    { label: "Realized P&L", value: `${realized >= 0 ? "+" : "−"}${money(Math.abs(realized))}`, sub: `${winRate.toFixed(0)}% win rate · ${closed.length} closed`, icon: CandlestickChart, tone: realized >= 0 ? "text-up" : "text-down" },
+    { label: "Account value", value: money(equity), sub: "Cash + margin + unrealized", icon: Wallet, accent: "text-brand-bright", ring: "border-brand/25 bg-brand/10" },
+    { label: "Available cash", value: money(Number(user.balance)), sub: "Ready to deploy", icon: PieChart, accent: "text-neon-cyan", ring: "border-neon-cyan/25 bg-neon-cyan/10" },
+    { label: "Unrealized P&L", value: `${unrealized >= 0 ? "+" : "−"}${money(Math.abs(unrealized))}`, sub: `${open.length} open position${open.length === 1 ? "" : "s"}`, icon: TrendingUp, accent: unrealized >= 0 ? "text-up" : "text-down", ring: unrealized >= 0 ? "border-up/25 bg-up/10" : "border-down/25 bg-down/10" },
+    { label: "Realized P&L", value: `${realized >= 0 ? "+" : "−"}${money(Math.abs(realized))}`, sub: `${winRate.toFixed(0)}% win rate · ${closed.length} closed`, icon: CandlestickChart, accent: realized >= 0 ? "text-up" : "text-down", ring: realized >= 0 ? "border-up/25 bg-up/10" : "border-down/25 bg-down/10" },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-          <p className="eyebrow">Portfolio</p>
-          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
-            Your <span className="neon-text">exposure</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Allocation across asset classes, open risk and closed trade performance.
-          </p>
-        </div>
-        <Link href="/app/trade" className="btn-primary px-4 py-2.5 text-sm">
-          <CandlestickChart className="h-4 w-4" /> Open terminal
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (
-          <div key={c.label} className="stat-tile neon-card p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{c.label}</p>
-              <c.icon className="h-3.5 w-3.5 text-slate-500" />
-            </div>
-            <p className={`num mt-2 font-mono text-xl font-bold ${c.tone}`}>{c.value}</p>
-            <p className="mt-1 text-[11px] text-slate-500">{c.sub}</p>
-          </div>
+          <StatTile key={c.label} label={c.label} value={c.value} sub={c.sub} icon={c.icon} accent={c.accent} ring={c.ring} />
         ))}
       </div>
 
@@ -135,9 +114,12 @@ export default async function PortfolioPage() {
 
         {/* Open positions snapshot */}
         <div className="neon-card overflow-hidden p-0">
-          <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+          <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-5 py-4">
             <h2 className="text-sm font-semibold text-white">Open positions</h2>
             <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] text-slate-400">{open.length}</span>
+            <Link href="/app/trade" className="btn-ghost ml-auto px-3 py-1.5 text-[11px]">
+              <CandlestickChart className="h-3.5 w-3.5" /> Open terminal
+            </Link>
           </div>
           {open.length === 0 ? (
             <p className="px-5 py-10 text-center text-xs text-slate-500">Nothing open right now.</p>
@@ -172,13 +154,6 @@ export default async function PortfolioPage() {
                 </li>
               ))}
             </ul>
-          )}
-          {open.length > 0 && (
-            <div className="border-t border-white/[0.06] px-5 py-3">
-              <Link href="/app/trade" className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-bright hover:underline">
-                Manage positions <ArrowUpRight className="h-3 w-3" />
-              </Link>
-            </div>
           )}
         </div>
       </div>

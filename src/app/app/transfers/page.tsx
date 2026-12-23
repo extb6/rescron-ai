@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Info } from "lucide-react";
+import { ArrowLeftRight, Gauge, Info, Percent } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { getSettings, numSetting } from "@/lib/settings";
 import { money } from "@/lib/format";
 import { TransferForm } from "@/components/app/TransferForm";
+import { EmptyState, StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Transfers" };
 export const dynamic = "force-dynamic";
@@ -33,23 +34,10 @@ export default async function TransfersPage() {
   return (
     <div className="space-y-6">
       {!controls.transfers_enabled && <PausedNotice feature="Internal transfers" />}
-      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-        <p className="eyebrow">P2P transfers</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Internal Transfers</h1>
-        <p className="mt-1 text-sm text-slate-400">Send funds instantly to another Rescron AI trader account.</p>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          ["Transfer fee", `${feePct}% + ${money(feeFixed)}`],
-          ["Per transfer", `${money(min)} – ${money(max)}`],
-          ["24-hour limit", money(dailyLimit)],
-        ].map(([l, v]) => (
-          <div key={l} className="stat-tile neon-card p-4">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">{l}</p>
-            <p className="mt-1 font-mono text-lg font-bold text-white num">{v}</p>
-          </div>
-        ))}
+        <StatTile label="Transfer fee" value={`${feePct}% + ${money(feeFixed)}`} icon={Percent} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" sub="Per transfer" />
+        <StatTile label="Per transfer" value={`${money(min)} – ${money(max)}`} icon={ArrowLeftRight} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Minimum to maximum" />
+        <StatTile label="24-hour limit" value={money(dailyLimit)} icon={Gauge} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="Rolling window" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.5fr]">
@@ -73,7 +61,9 @@ export default async function TransfersPage() {
         <div className="neon-card">
           <h2 className="text-sm font-semibold text-white">Transfer history</h2>
           {transfers.length === 0 ? (
-            <p className="mt-5 text-sm text-slate-500">No transfers yet.</p>
+            <div className="mt-4">
+              <EmptyState icon={ArrowLeftRight} title="No transfers yet" description="Send funds to another member and the transfer will appear here." />
+            </div>
           ) : (
             <div className="mt-4 divide-y divide-white/5">
               {transfers.map((t) => (

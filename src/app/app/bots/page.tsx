@@ -1,4 +1,4 @@
-import { Bot as BotIcon, Check, Clock, TrendingUp } from "lucide-react";
+import { Bot as BotIcon, Check, TrendingUp, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
@@ -8,6 +8,7 @@ import { daysRemaining, progressPct } from "@/lib/profit";
 import { getUserReferralLevel } from "@/lib/bonuses";
 import { ActivateBotForm } from "@/components/app/ActivateBotForm";
 import type { Bot, Activation } from "@/lib/types";
+import { StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "AI Bots" };
 export const dynamic = "force-dynamic";
@@ -48,24 +49,10 @@ export default async function BotsPage() {
   return (
     <div className="space-y-8">
       {!controls.bots_enabled && <PausedNotice feature="AI portfolio activations" />}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-          <p className="eyebrow">AI Portfolios</p>
-          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">My AI Bots</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Allocate capital to a bot and let the engine trade for you. Capital returns at cycle end.
-          </p>
-        </div>
-        <div className="flex gap-4">
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Balance</p>
-            <p className="font-mono text-lg font-bold text-white">{money(user.balance)}</p>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Bot profit</p>
-            <p className="font-mono text-lg font-bold text-neon-lime">{money(totalProfit)}</p>
-          </div>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatTile label="Available balance" value={money(user.balance)} icon={Wallet} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Ready to allocate" />
+        <StatTile label="Bot profit" value={money(totalProfit)} icon={TrendingUp} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="Earned across all bots" />
+        <StatTile label="Active positions" value={String(activations.filter((a) => a.status === "active").length)} icon={BotIcon} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub={`${activations.length} total`} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

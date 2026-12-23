@@ -8,7 +8,7 @@ import { getPaymentMethods, methodDisplayName } from "@/lib/payment-methods";
 import { getSettings, numSetting } from "@/lib/settings";
 import { cancelWithdrawalAction } from "@/app/actions/wallet";
 import { WithdrawForm } from "@/components/app/WithdrawForm";
-import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
+import { EmptyState, Panel, StatTile } from "@/components/ui/DashboardUI";
 import type { Withdrawal } from "@/lib/types";
 
 export const metadata = { title: "Withdrawals" };
@@ -35,12 +35,6 @@ export default async function WithdrawalsPage() {
   return (
     <div className="space-y-6">
       {!controls.withdrawals_enabled && <PausedNotice feature="New withdrawals" />}
-      <PageHeader
-        eyebrow="Wallet"
-        title="Withdrawals"
-        description="Request a payout to your preferred withdrawal method. You'll be notified and emailed once your request is approved."
-      />
-
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Available to withdraw" value={money(user.balance)} icon={Wallet} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" />
         <StatTile label="Paid out" value={money(paidTotal)} icon={ArrowUpRight} accent="text-brand-bright" />

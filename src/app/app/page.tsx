@@ -10,11 +10,14 @@ import {
   CircleDollarSign,
   Clock,
   Gift,
+  Layers,
   LifeBuoy,
   RefreshCw,
   Settings2,
   TrendingUp,
+  Users,
   Wallet,
+  Zap,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
@@ -22,6 +25,7 @@ import { money, statusColor, statusLabel } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
 import { getBonusSummary, getUserReferralLevel } from "@/lib/bonuses";
 import { ProfitChart } from "@/components/app/ProfitChart";
+import { BalanceCard } from "@/components/app/BalanceCard";
 import { syncProfitsAction } from "@/app/actions/bots";
 import { getNotifications } from "@/lib/notify";
 import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
@@ -36,10 +40,33 @@ type Act = {
 };
 type Tx = { id: number; type: string; amount: number; description: string; status: string; created_at: string };
 
+/**
+ * Internal movements (bot/plan activations, margin allocation, returned capital) move money
+ * between your wallet and your own positions — they are not cash flow. Excluding them keeps the
+ * "net cash flow" figure and the 14-day balance trend focused on real deposits, earnings and payouts.
+ */
+const INTERNAL_TX_FILTER = `
+  description NOT LIKE 'Bot [%] activation'
+  AND description NOT LIKE 'Plan [%] activated'
+  AND description <> 'Margin allocated to open positions'
+  AND description NOT LIKE 'Capital returned — %'
+`;
+
+const QUICK_ACTIONS = [
+  { href: "/app/deposits", label: "Deposit", icon: ArrowDownToLine },
+  { href: "/app/withdrawals", label: "Withdraw", icon: Wallet },
+  { href: "/app/transfers", label: "Transfer", icon: ArrowLeftRight },
+  { href: "/app/plans", label: "Plans", icon: Layers },
+  { href: "/app/bonuses", label: "Bonuses", icon: Gift },
+  { href: "/app/referrals", label: "Referrals", icon: Users },
+  { href: "/app/settings", label: "Settings", icon: Settings2 },
+  { href: "/app/help", label: "Support", icon: LifeBuoy },
+];
+
 export default async function DashboardPage() {
   const user = await requireUser();
 
-  const [statsRes, actsRes, txRes, histRes, notifs, bonusSummary, referralInfo] = await Promise.all([
+  const [statsRes, actsRes, txRes, histRes, flowRes, dailyFlowRes, notifs, bonusSummary, referralInfo] = await Promise.all([
     sql<Stats>(
       `SELECT
          (SELECT balance::float8 FROM users WHERE id = $1) AS balance,
@@ -67,6 +94,20 @@ export default async function DashboardPage() {
        GROUP BY 1 ORDER BY 1`,
       [user.id],
     ),
+    sql<{ net: number }>(
+      `SELECT COALESCE(SUM(CASE WHEN type = 'credit' THEN amount ELSE -amount END), 0)::float8 AS net
+       FROM transactions
+       WHERE user_id = $1 AND created_at >= date_trunc('month', NOW()) AND ${INTERNAL_TX_FILTER}`,
+      [user.id],
+    ),
+    sql<{ day: string; net: number }>(
+      `SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS day,
+              SUM(CASE WHEN type = 'credit' THEN amount ELSE -amount END)::float8 AS net
+       FROM transactions
+       WHERE user_id = $1 AND created_at >= date_trunc('day', NOW()) - INTERVAL '6 days' AND ${INTERNAL_TX_FILTER}
+       GROUP BY 1 ORDER BY 1`,
+      [user.id],
+    ),
     getNotifications("user", user.id, 4),
     getBonusSummary(user.id),
     getUserReferralLevel(user.id),
@@ -75,10 +116,13 @@ export default async function DashboardPage() {
   const stats = statsRes.rows[0] ?? { balance: 0, total_profit: 0, active_capital: 0, active_bots: 0 };
   const acts = actsRes.rows;
   const txs = txRes.rows;
+  const netFlow = Number(flowRes.rows[0]?.net ?? 0);
 
   const byDay = new Map(histRes.rows.map((r) => [r.day, Number(r.total)]));
+  const netByDay = new Map(dailyFlowRes.rows.map((r) => [r.day, Number(r.net)]));
   const chartData: { label: string; value: number }[] = [];
-  for (let i = 13; i >= 0; i--) {
+  const dailyChanges: number[] = [];
+  for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - i);
@@ -87,7 +131,16 @@ export default async function DashboardPage() {
       label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
       value: byDay.get(key) ?? 0,
     });
+    dailyChanges.push(netByDay.get(key) ?? 0);
   }
+
+  // Rebuild the 7-day balance curve backwards from today's balance using external cash flows.
+  const totalChange = dailyChanges.reduce((sum, change) => sum + change, 0);
+  let running = stats.balance - totalChange;
+  const balanceTrend = dailyChanges.map((change) => {
+    running += change;
+    return Math.round(running * 100) / 100;
+  });
 
   return (
     <div className="space-y-6">
@@ -112,8 +165,25 @@ export default async function DashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Available balance" value={money(stats.balance)} icon={Wallet} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub="Withdrawable anytime" />
+      <BalanceCard balance={stats.balance} netFlow={netFlow} trend={balanceTrend} />
+
+      <Panel title="Quick actions" subtitle="Everything you need in one tap." icon={Zap}>
+        <div className="grid grid-cols-4 gap-2.5 sm:gap-3 lg:grid-cols-8">
+          {QUICK_ACTIONS.map((action) => (
+            <Link key={action.href} href={action.href} className="quick-action group">
+              <span className="quick-action-icon">
+                <action.icon className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
+              </span>
+              <span className="quick-action-label">{action.label}</span>
+            </Link>
+          ))}
+        </div>
+        <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-slate-400">
+          <Clock className="h-4 w-4 shrink-0 text-neon-amber" /> Next payout accrues automatically every 24h.
+        </div>
+      </Panel>
+
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Total profit earned" value={money(stats.total_profit)} icon={TrendingUp} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="Since joining" />
         <StatTile label="Active capital" value={money(stats.active_capital)} icon={CircleDollarSign} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Working in bots" />
         <StatTile label="Active bots" value={String(stats.active_bots)} icon={Bot} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" sub="Running 24/7" />
@@ -257,61 +327,32 @@ export default async function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Quick actions" subtitle="Everything you need in one tap." icon={Settings2}>
-          <div className="grid grid-cols-1 gap-2.5">
-            {[
-              { href: "/app/deposits", label: "Deposit funds", sub: "Crypto & bank deposit methods", icon: ArrowDownToLine, color: "text-neon-cyan" },
-              { href: "/app/withdrawals", label: "Request withdrawal", sub: "Fast review & email confirmation", icon: Wallet, color: "text-neon-violet" },
-              { href: "/app/transfers", label: "Internal transfer", sub: "Send to another member", icon: ArrowLeftRight, color: "text-neon-cyan" },
-              { href: "/app/plans", label: "Feature plans", sub: "Activate plans across all features", icon: CircleDollarSign, color: "text-neon-amber" },
-              { href: "/app/bonuses", label: "Bonuses & rewards", sub: "Claim rewards to available balance", icon: Gift, color: "text-neon-violet" },
-              { href: "/app/referrals", label: "Invite & earn", sub: "Share your referral link", icon: TrendingUp, color: "text-neon-lime" },
-              { href: "/app/settings", label: "Account settings", sub: "Security, alerts & preferences", icon: Settings2, color: "text-brand-bright" },
-              { href: "/app/help", label: "Help & support", sub: "FAQs and support tickets", icon: LifeBuoy, color: "text-neon-lime" },
-            ].map((a) => (
-              <Link key={a.href} href={a.href} className="dash-tile">
-                <span className="flex items-center gap-3">
-                  <a.icon className={`h-4 w-4 ${a.color}`} />
-                  <span>
-                    <span className="block text-sm font-medium text-white">{a.label}</span>
-                    <span className="block text-[11px] text-slate-500">{a.sub}</span>
-                  </span>
-                </span>
-                <ChevronRight className="h-4 w-4 text-slate-500" />
-              </Link>
-            ))}
-          </div>
-          <div className="mt-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-slate-400">
-            <Clock className="h-4 w-4 text-neon-amber" /> Next payout accrues automatically every 24h.
-          </div>
+        <Panel
+          title="Latest notifications"
+          subtitle="Your most recent account updates."
+          icon={Bell}
+          action={<Link href="/app/notifications" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">View all <ChevronRight className="h-3.5 w-3.5" /></Link>}
+        >
+          {notifs.length === 0 ? (
+            <p className="text-sm text-slate-500">No alerts yet — account activity will show up here.</p>
+          ) : (
+            <div className="divide-y divide-white/5">
+              {notifs.map((n) => (
+                <Link key={n.id} href="/app/notifications" className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 transition hover:text-white">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 truncate text-sm text-slate-200">
+                      {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-bright" />}
+                      {n.title}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">{n.body}</p>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-600" />
+                </Link>
+              ))}
+            </div>
+          )}
         </Panel>
       </div>
-
-      <Panel
-        title="Latest notifications"
-        subtitle="Your most recent account updates."
-        icon={Bell}
-        action={<Link href="/app/notifications" className="flex items-center gap-1 text-xs text-neon-cyan hover:text-neon-cyan/80">View all <ChevronRight className="h-3.5 w-3.5" /></Link>}
-      >
-        {notifs.length === 0 ? (
-          <p className="text-sm text-slate-500">No alerts yet — account activity will show up here.</p>
-        ) : (
-          <div className="divide-y divide-white/5">
-            {notifs.map((n) => (
-              <Link key={n.id} href="/app/notifications" className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 transition hover:text-white">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 truncate text-sm text-slate-200">
-                    {!n.read_at && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-bright" />}
-                    {n.title}
-                  </p>
-                  <p className="truncate text-[11px] text-slate-500">{n.body}</p>
-                </div>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-600" />
-              </Link>
-            ))}
-          </div>
-        )}
-      </Panel>
     </div>
   );
 }

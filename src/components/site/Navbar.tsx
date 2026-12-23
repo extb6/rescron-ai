@@ -9,7 +9,7 @@ import { FEATURE_NAV } from "@/lib/features";
 const LINKS = [
   { href: "/markets", label: "Markets" },
   { href: "/features", label: "Features", mega: true },
-  { href: "/bots", label: "AI Portfolios" },
+  { href: "/#portfolios", label: "AI Portfolios" },
   { href: "/#how", label: "How it works" },
   { href: "/#faq", label: "FAQ" },
 ];

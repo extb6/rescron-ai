@@ -55,14 +55,6 @@ export default async function ReferralsPage() {
   return (
     <div className="space-y-6">
       {!controls.referrals_enabled && <PausedNotice feature="Referral invitations" />}
-      <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-        <p className="eyebrow">Affiliate network</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Referrals &amp; Levels</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Earn {pct}% of your invitees&apos; first approved deposit, unlock level bonuses and transfer your earnings anytime.
-        </p>
-      </div>
-
       <div className="neon-card overflow-hidden">
         <div className="relative border-b border-white/10 bg-gradient-to-r from-neon-violet/10 via-ink-900 to-brand/10 p-5 sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">

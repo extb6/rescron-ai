@@ -7,7 +7,7 @@ import { money, statusColor, statusLabel } from "@/lib/format";
 import { getPaymentMethods, methodDisplayName } from "@/lib/payment-methods";
 import { cancelDepositAction } from "@/app/actions/wallet";
 import { DepositForm } from "@/components/app/DepositForm";
-import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
+import { EmptyState, Panel, StatTile } from "@/components/ui/DashboardUI";
 import type { Deposit } from "@/lib/types";
 
 export const metadata = { title: "Deposits" };
@@ -33,12 +33,6 @@ export default async function DepositsPage() {
   return (
     <div className="space-y-6">
       {!controls.deposits_enabled && <PausedNotice feature="New deposits" />}
-      <PageHeader
-        eyebrow="Wallet"
-        title="Deposits"
-        description="Choose a deposit method, enter your amount and send the exact total to the details shown. Your balance is credited once confirmed."
-      />
-
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Total deposited" value={money(completedTotal)} icon={ArrowDownToLine} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" />
         <StatTile label="Pending" value={String(pending.length)} icon={Clock} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Gift, Layers, Lock, Sparkles } from "lucide-react";
+import { Check, Gift, Layers, Lock, Sparkles, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
@@ -10,6 +10,7 @@ import { getUserReferralLevel } from "@/lib/bonuses";
 import { money, statusColor } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
 import { PlanActivateForm } from "@/components/app/PlanActivateForm";
+import { StatTile } from "@/components/ui/DashboardUI";
 
 export const metadata = { title: "Feature Plans" };
 export const dynamic = "force-dynamic";
@@ -47,28 +48,15 @@ export default async function PlansPage({
 
   const levelName = levelInfo.current?.name;
   const level = levelInfo.current?.level ?? 0;
+  const activations = actsRes.rows;
 
   return (
     <div className="space-y-8">
       {!controls.plans_enabled && <PausedNotice feature="Feature plan activations" />}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
-          <p className="eyebrow">Investment plans</p>
-          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Feature Plans</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Activate plans across every feature. Higher referral levels unlock premium allocations.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Balance</p>
-            <p className="font-mono text-lg font-bold text-white">{money(user.balance)}</p>
-          </div>
-          <div className="rounded-xl border border-brand/25 bg-brand/10 px-4 py-2.5">
-            <p className="text-[10px] uppercase tracking-widest text-slate-500">Referral level</p>
-            <p className="font-mono text-lg font-bold text-brand-bright">L{level}{levelName ? ` · ${levelName}` : ""}</p>
-          </div>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatTile label="Available balance" value={money(user.balance)} icon={Wallet} accent="text-brand-bright" ring="border-brand/25 bg-brand/10" sub="Ready to allocate" />
+        <StatTile label="Referral level" value={`L${level}${levelName ? ` · ${levelName}` : ""}`} icon={Sparkles} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub="Unlocks premium plans" />
+        <StatTile label="Active plans" value={String(activations.filter((a) => a.status === "active").length)} icon={Layers} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub={`${activations.length} total`} />
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">

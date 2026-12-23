@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowUpRight, CandlestickChart, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { CATEGORIES, CATEGORY_META, type Category } from "@/lib/instruments";
 import type { Quote } from "@/lib/market";
 import { Sparkline } from "@/components/Sparkline";
@@ -126,6 +126,11 @@ export function MarketBoard({
             <option value="losers">Top losers</option>
             <option value="az">Symbol A–Z</option>
           </select>
+          {tradeMode && (
+            <Link href="/app/trade" className="btn-primary hidden h-10 shrink-0 px-3.5 py-0 text-xs sm:inline-flex">
+              <CandlestickChart className="h-3.5 w-3.5" /> Terminal
+            </Link>
+          )}
         </div>
       </div>
 

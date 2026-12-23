@@ -216,6 +216,7 @@ export function DashboardShell({
                   <Link
                     key={sub.href}
                     href={sub.href}
+                    aria-current={subActive ? "page" : undefined}
                     className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition ${
                       subActive ? "bg-brand/15 font-semibold text-brand-bright" : "text-slate-400 hover:bg-white/5 hover:text-white"
                     }`}
@@ -235,6 +236,7 @@ export function DashboardShell({
       <Link
         key={item.href}
         href={item.href}
+        aria-current={active ? "page" : undefined}
         className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
           active
             ? "bg-gradient-to-r from-brand/25 to-brand/5 font-semibold text-white shadow-[inset_0_0_0_1px_rgba(91,168,255,0.25)]"
@@ -607,6 +609,7 @@ export function DashboardShell({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition ${
                   active ? "text-brand-bright" : "text-slate-500 hover:text-slate-200"
                 }`}
