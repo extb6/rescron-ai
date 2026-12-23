@@ -1,146 +1,133 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Globe, Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
-import { FEATURE_NAV } from "@/lib/features";
 
 const LINKS = [
-  { href: "/markets", label: "Markets" },
-  { href: "/features", label: "Features", mega: true },
-  { href: "/#portfolios", label: "AI Portfolios" },
-  { href: "/#how", label: "How it works" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/", label: "Home" },
+  { href: "/trade-sectors", label: "Trade Sectors" },
+  { href: "/app/trade", label: "Futures Trading" },
+  { href: "/app/trade", label: "Margin Trading" },
+  { href: "/app/trade", label: "Forex Trading" },
+];
+
+const COMPANY = [
+  { href: "/about", label: "About Us" },
+  { href: "/license", label: "License & Regulation" },
+  { href: "/privacy-policy", label: "Privacy Policy" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function Navbar({ loggedIn = false, isAdmin = false }: { loggedIn?: boolean; isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [mega, setMega] = useState(false);
-  const [mobileFeatures, setMobileFeatures] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [company, setCompany] = useState(false);
+  const pathname = usePathname();
+  const companyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setOpen(false);
+    setCompany(false);
+  }, [pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setMega(false);
+        setCompany(false);
         setOpen(false);
       }
     };
+    const onClick = (e: MouseEvent) => {
+      if (companyRef.current && !companyRef.current.contains(e.target as Node)) setCompany(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClick);
+    };
   }, []);
 
-  const openMega = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setMega(true);
-  };
-  const closeMega = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setMega(false), 140);
-  };
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/80 backdrop-blur-xl">
-      <div className="container-x flex h-[70px] items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#0a0a14]/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
         <Logo />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
-          {LINKS.map((link) =>
-            link.mega ? (
-              <div key={link.href} className="relative" onMouseEnter={openMega} onMouseLeave={closeMega}>
-                <button
-                  type="button"
-                  onClick={() => setMega((v) => !v)}
-                  aria-expanded={mega}
-                  className={`inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-[13px] font-medium transition ${
-                    mega ? "bg-white/[0.06] text-white" : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                  <ChevronDown className={`h-3.5 w-3.5 transition ${mega ? "rotate-180" : ""}`} />
-                </button>
+          {LINKS.map((link, i) => (
+            <Link
+              key={`${link.href}-${i}`}
+              href={link.href}
+              aria-current={isActive(link.href) && link.href !== "/app/trade" ? "page" : undefined}
+              className={`rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                isActive(link.href) ? "text-white" : "text-slate-300 hover:text-white"
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
 
-                {mega && (
-                  <div className="absolute left-1/2 top-full w-[680px] -translate-x-1/2 pt-3">
-                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
-                      <div className="grid grid-cols-3 gap-2 p-4">
-                        {FEATURE_NAV.map((group) => (
-                          <div key={group.label}>
-                            <p className="px-3 pb-2 pt-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                              {group.label}
-                            </p>
-                            <div className="space-y-0.5">
-                              {group.items.map((item) => (
-                                <Link
-                                  key={item.slug}
-                                  href={`/features/${item.slug}`}
-                                  onClick={() => setMega(false)}
-                                  className="group flex items-start gap-2.5 rounded-xl px-3 py-2.5 transition hover:bg-white/[0.05]"
-                                >
-                                  <span
-                                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]"
-                                    style={{ color: item.accent }}
-                                  >
-                                    <item.icon className="h-3.5 w-3.5" />
-                                  </span>
-                                  <span className="min-w-0">
-                                    <span className="block text-[13px] font-semibold text-slate-100 group-hover:text-white">
-                                      {item.name}
-                                    </span>
-                                    <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-slate-500">
-                                      {item.short}
-                                    </span>
-                                  </span>
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.02] px-6 py-3.5">
-                        <p className="text-xs text-slate-400">
-                          Ten market features, one account and one balance.
-                        </p>
-                        <Link
-                          href="/features"
-                          onClick={() => setMega(false)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-bright hover:gap-2.5 transition-all"
-                        >
-                          Compare all features <ArrowUpRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                )}
+          <div ref={companyRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setCompany((v) => !v)}
+              aria-expanded={company}
+              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-[13px] font-medium text-slate-300 transition hover:text-white"
+            >
+              Company
+              <ChevronDown className={`h-3.5 w-3.5 transition ${company ? "rotate-180" : ""}`} />
+            </button>
+            {company && (
+              <div className="absolute left-0 top-full pt-2">
+                <div className="w-56 overflow-hidden rounded-xl border border-vx-border bg-[#12121c] p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+                  {COMPANY.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="block rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-vx-muted hover:text-white"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-lg px-3.5 py-2 text-[13px] font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
-              >
-                {link.label}
-              </Link>
-            ),
-          )}
+            )}
+          </div>
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
+          <button
+            type="button"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-vx-border bg-vx-card/60 px-3 text-xs font-medium text-slate-300 transition hover:text-white"
+            aria-label="Language: English"
+          >
+            <Globe className="h-3.5 w-3.5" /> English <ChevronDown className="h-3 w-3" />
+          </button>
           {loggedIn ? (
-            <Link href={isAdmin ? "/admin" : "/app"} className="btn-primary px-4 py-2.5 text-[13px]">
-              {isAdmin ? "Admin console" : "Open dashboard"} <ArrowUpRight className="h-3.5 w-3.5" />
+            <Link
+              href={isAdmin ? "/admin" : "/app"}
+              className="inline-flex h-9 items-center rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-4 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              {isAdmin ? "Admin console" : "Dashboard"}
             </Link>
           ) : (
             <>
               <Link
                 href="/login"
-                className="rounded-xl px-4 py-2 text-[13px] font-semibold text-slate-300 transition hover:bg-white/[0.05] hover:text-white"
+                className="inline-flex h-9 items-center rounded-lg border border-vx-border bg-vx-card/60 px-4 text-sm font-medium text-slate-200 transition hover:border-vx-primary/50 hover:text-white"
               >
-                Sign in
+                Sign In
               </Link>
-              <Link href="/register" className="btn-primary px-4 py-2.5 text-[13px]">
-                Open account <ArrowUpRight className="h-3.5 w-3.5" />
+              <Link
+                href="/register"
+                className="inline-flex h-9 items-center rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-4 text-sm font-medium text-white transition hover:opacity-90"
+              >
+                Open Account
               </Link>
             </>
           )}
@@ -148,68 +135,61 @@ export function Navbar({ loggedIn = false, isAdmin = false }: { loggedIn?: boole
 
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-slate-200 lg:hidden"
+          className="rounded-md p-2 text-white transition hover:bg-white/5 lg:hidden"
           aria-label="Toggle menu"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {open && (
-        <div className="max-h-[calc(100vh-70px)] overflow-y-auto border-t border-white/[0.06] bg-ink-950/98 px-5 py-4 lg:hidden">
-          <nav className="flex flex-col gap-0.5">
-            {LINKS.map((link) =>
-              link.mega ? (
-                <div key={link.href}>
-                  <button
-                    type="button"
-                    onClick={() => setMobileFeatures((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-200 hover:bg-white/5"
-                  >
-                    Features
-                    <ChevronDown className={`h-4 w-4 transition ${mobileFeatures ? "rotate-180" : ""}`} />
-                  </button>
-                  {mobileFeatures && (
-                    <div className="mb-1 space-y-0.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1.5">
-                      {FEATURE_NAV.flatMap((g) => g.items).map((item) => (
-                        <Link
-                          key={item.slug}
-                          href={`/features/${item.slug}`}
-                          onClick={() => setOpen(false)}
-                          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-slate-300 hover:bg-white/5 hover:text-white"
-                        >
-                          <item.icon className="h-3.5 w-3.5" style={{ color: item.accent }} />
-                          {item.name}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-sm text-slate-200 hover:bg-white/5"
-                >
-                  {link.label}
-                </Link>
-              ),
-            )}
+        <div className="border-t border-white/[0.06] bg-[#0a0a14]/95 px-5 py-4 backdrop-blur-xl lg:hidden">
+          <nav className="flex flex-col gap-1" aria-label="Mobile">
+            {LINKS.map((link, i) => (
+              <Link
+                key={`m-${link.href}-${i}`}
+                href={link.href}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <p className="mt-3 px-3 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+              Company
+            </p>
+            {COMPANY.map((item) => (
+              <Link
+                key={`mc-${item.href}`}
+                href={item.href}
+                className="rounded-lg px-3 py-2.5 text-sm text-slate-300 transition hover:bg-white/5"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
-          <div className="mt-3 flex flex-col gap-2 border-t border-white/[0.06] pt-3">
+          <div className="mt-4 flex flex-col gap-2 border-t border-white/[0.06] pt-4">
             {loggedIn ? (
-              <Link href={isAdmin ? "/admin" : "/app"} className="btn-primary w-full">
-                {isAdmin ? "Admin console" : "Open dashboard"}
+              <Link
+                href={isAdmin ? "/admin" : "/app"}
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-4 text-sm font-medium text-white"
+              >
+                {isAdmin ? "Admin console" : "Dashboard"}
               </Link>
             ) : (
               <>
-                <Link href="/login" className="btn-ghost w-full" onClick={() => setOpen(false)}>
-                  Sign in
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-vx-border px-4 text-sm font-medium text-slate-200"
+                >
+                  Sign In
                 </Link>
-                <Link href="/register" className="btn-primary w-full" onClick={() => setOpen(false)}>
-                  Open free account
+                <Link
+                  href="/register"
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-4 text-sm font-medium text-white"
+                >
+                  Open Account
                 </Link>
               </>
             )}

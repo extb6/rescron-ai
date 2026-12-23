@@ -21,6 +21,15 @@ const config: Config = {
         },
         up: "#2dd4a7",
         down: "#ff6b7a",
+        vx: {
+          bg: "#0a0a14",
+          card: "#12121c",
+          border: "#2a2a3e",
+          muted: "#1a1a2e",
+          mutedfg: "#9ca3af",
+          primary: "#a855f7",
+          accent: "#06b6d4",
+        },
         neon: {
           violet: "#a855f7",
           cyan: "#22d3ee",

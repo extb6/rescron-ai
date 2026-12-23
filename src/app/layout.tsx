@@ -7,11 +7,11 @@ import { Preloader } from "@/components/site/Preloader";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://vornexchain.pro"),
   title: {
-    default: "VornexChain — AI trading across every market",
+    default: "VornexChain - All-in-One Financial Ecosystem",
     template: "%s · VornexChain",
   },
   description:
-    "VornexChain pairs autonomous AI portfolios with direct access to stocks, ETFs, bonds, commodities, crypto, forex, futures and margin trading — all in one unified terminal.",
+    "Trade Stocks, Forex, and Crypto Futures with up to 100x leverage on our institutional matching engine.",
   applicationName: "VornexChain",
   keywords: [
     "AI trading",
@@ -26,17 +26,17 @@ export const metadata: Metadata = {
     "margin trading",
   ],
   openGraph: {
-    title: "VornexChain — AI trading across every market",
+    title: "VornexChain - All-in-One Financial Ecosystem",
     description:
-      "One account. Ten market features. Autonomous AI portfolios and a full multi-asset trading terminal.",
+      "Trade Stocks, Forex, and Crypto Futures with up to 100x leverage on our institutional matching engine.",
     type: "website",
     siteName: "VornexChain",
   },
   twitter: {
     card: "summary_large_image",
-    title: "VornexChain — AI trading across every market",
+    title: "VornexChain - All-in-One Financial Ecosystem",
     description:
-      "One account. Ten market features. Autonomous AI portfolios and a full multi-asset trading terminal.",
+      "Trade Stocks, Forex, and Crypto Futures with up to 100x leverage on our institutional matching engine.",
   },
 };
 
