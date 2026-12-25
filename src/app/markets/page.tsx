@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { MarketBoard } from "@/components/markets/MarketBoard";
 import { getSessionUser } from "@/lib/auth";
 import { getActiveQuotes } from "@/lib/quotes";
@@ -48,6 +49,7 @@ export default async function MarketsPage({
         </section>
       </main>
 
+      <SiteExtras />
       <Footer />
     </div>
   );

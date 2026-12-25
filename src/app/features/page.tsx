@@ -2,9 +2,12 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { Reveal } from "@/components/site/Reveal";
 import { getSessionUser } from "@/lib/auth";
 import { FEATURES, FEATURE_NAV, FEATURE_BY_SLUG } from "@/lib/features";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Features — Ten markets, one account",
@@ -199,6 +202,7 @@ export default async function FeaturesPage() {
         </section>
       </main>
 
+      <SiteExtras />
       <Footer />
     </div>
   );

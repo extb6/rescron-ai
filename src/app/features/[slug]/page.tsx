@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, HelpCircle } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { Reveal } from "@/components/site/Reveal";
 import { Sparkline } from "@/components/Sparkline";
 import { FeatureDemo } from "@/components/features/FeatureDemo";
@@ -390,6 +391,7 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
         </section>
       </main>
 
+      <SiteExtras />
       <Footer />
     </div>
   );

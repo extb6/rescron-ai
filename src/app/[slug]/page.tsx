@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
-import { CookieBanner } from "@/components/site/CookieBanner";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { getSessionUser } from "@/lib/auth";
 import { SITE_PAGES, getSitePage } from "@/lib/site-pages";
 
@@ -108,8 +108,8 @@ export default async function SiteInfoPage({ params }: { params: Promise<{ slug:
         </div>
       </section>
 
+      <SiteExtras />
       <Footer />
-      <CookieBanner />
     </div>
   );
 }

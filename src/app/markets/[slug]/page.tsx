@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BarChart3, Clock, Gauge, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { InstrumentChart } from "@/components/markets/InstrumentChart";
 import { Sparkline } from "@/components/Sparkline";
 import { getSessionUser } from "@/lib/auth";
@@ -229,6 +230,7 @@ export default async function InstrumentPage({ params }: { params: Promise<{ slu
         </div>
       </main>
 
+      <SiteExtras />
       <Footer />
     </div>
   );
