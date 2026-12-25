@@ -59,7 +59,7 @@ export default async function AdminReferralsPage({
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className="neon-card min-w-0 overflow-hidden">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><Gift className="h-4 w-4 text-brand-bright" /> Levels ({levels.length})</h2>
             <div className="mt-4 overflow-x-auto no-scrollbar">
@@ -126,7 +126,7 @@ export default async function AdminReferralsPage({
           </section>
         </div>
 
-        <section className="neon-card h-fit">
+        <section className="neon-card h-fit min-w-0">
           <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold text-white">
             <Plus className="h-4 w-4 text-brand-bright" /> {editing ? "Update referral level" : "Create referral level"}
           </h2>

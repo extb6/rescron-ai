@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cookie, X } from "lucide-react";
 
 const KEY = "vx_cookie_consent_v1";
 
 export function CookieBanner() {
   const [show, setShow] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -18,6 +19,29 @@ export function CookieBanner() {
       /* ignore */
     }
   }, []);
+
+  // Keep the Smartsupp launcher clear of the banner on small screens.
+  useEffect(() => {
+    if (!show) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const body = document.body;
+    body.classList.add("cookie-banner-visible");
+    const syncOffset = () => {
+      const rect = panel.getBoundingClientRect();
+      body.style.setProperty("--cookie-banner-offset", `${Math.ceil(window.innerHeight - rect.top)}px`);
+    };
+    syncOffset();
+    const observer = new ResizeObserver(syncOffset);
+    observer.observe(panel);
+
+    return () => {
+      observer.disconnect();
+      body.classList.remove("cookie-banner-visible");
+      body.style.removeProperty("--cookie-banner-offset");
+    };
+  }, [show]);
 
   const close = (value: string) => {
     try {
@@ -31,7 +55,7 @@ export function CookieBanner() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-2xl sm:inset-x-auto sm:left-1/2 sm:w-[640px] sm:-translate-x-1/2">
+    <div ref={panelRef} className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-2xl sm:inset-x-auto sm:left-1/2 sm:w-[640px] sm:-translate-x-1/2">
       <div className="relative rounded-2xl border border-vx-border bg-[#12121c] p-4 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)] sm:p-6">
         <button
           type="button"

@@ -1,6 +1,6 @@
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
-import { INSTRUMENTS, getInstrument } from "./instruments";
-import { priceAt, DEPOSIT_METHODS } from "./market";
+import { INSTRUMENTS } from "./instruments";
+import { DEPOSIT_METHODS } from "./market";
 import { FEATURES } from "./features";
 
 type GlobalDb = {
@@ -134,6 +134,18 @@ async function initSchema(): Promise<void> {
         status TEXT NOT NULL DEFAULT 'active',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+
+      CREATE TABLE IF NOT EXISTS password_resets (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash TEXT UNIQUE NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id, created_at DESC);
+      -- Only one administrator account can ever exist; the one-time setup relies on this.
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_single_admin ON users ((role)) WHERE role = 'admin';
 
       CREATE TABLE IF NOT EXISTS bots (
         id SERIAL PRIMARY KEY,
@@ -563,119 +575,6 @@ async function initSchema(): Promise<void> {
       }
     }
 
-    const bcrypt = await import("bcryptjs");
-    const adminEmail = (process.env.ADMIN_EMAIL || "admin@rescron.ai").toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD || "Vornex#2025";
-    const existingAdmin = await client.query("SELECT id FROM users WHERE email = $1", [adminEmail]);
-    if (existingAdmin.rowCount === 0) {
-      const hash = await bcrypt.hash(adminPassword, 10);
-      await client.query(
-        `INSERT INTO users (name, username, email, password_hash, role, balance, referral_code)
-         VALUES ($1,$2,$3,$4,'admin',0,$5) ON CONFLICT DO NOTHING`,
-        ["Vornex Admin", "admin", adminEmail, hash, "VXADMIN01"],
-      );
-    }
-
-    if (process.env.SEED_DEMO !== "false") {
-      const demoEmail = process.env.DEMO_EMAIL || "demo@rescron.ai";
-      const existingDemo = await client.query(
-        "SELECT id FROM users WHERE email = $1 OR username = 'demo'",
-        [demoEmail],
-      );
-      if (existingDemo.rowCount === 0) {
-        const hash = await bcrypt.hash("Demo#2025", 10);
-        const demo = await client.query<{ id: number }>(
-          `INSERT INTO users (name, username, email, password_hash, role, balance, referral_code, kyc_status)
-           VALUES ('Demo Trader','demo',$1,$2,'user',12450.00,'VXDEMO01','verified') RETURNING id`,
-          [demoEmail, hash],
-        );
-        const demoId = demo.rows[0].id;
-        const bots = await client.query<{ id: number; name: string; daily_min: string; daily_max: string; duration: number }>(
-          "SELECT id, name, daily_min, daily_max, duration FROM bots ORDER BY id ASC LIMIT 2",
-        );
-        for (let i = 0; i < bots.rows.length; i++) {
-          const bot = bots.rows[i];
-          const capital = i === 0 ? 4000 : 2500;
-          const daysAgo = i === 0 ? 3 : 1;
-          const createdAt = new Date(Date.now() - daysAgo * 86400000);
-          const expiresAt = new Date(createdAt.getTime() + bot.duration * 86400000);
-          const activation = await client.query<{ id: number }>(
-            `INSERT INTO bot_activations (user_id, bot_id, capital, balance, profit, expires_at, status, last_accrued_at, created_at)
-             VALUES ($1,$2,$3,$3,0,$4,'active',$5,$5) RETURNING id`,
-            [demoId, bot.id, capital, expiresAt, createdAt],
-          );
-          const actId = activation.rows[0].id;
-          let accrued = 0;
-          for (let d = 0; d < daysAgo; d++) {
-            const pct = Number(bot.daily_min) + Math.random() * (Number(bot.daily_max) - Number(bot.daily_min));
-            const profit = Math.round(capital * (pct / 100) * 100) / 100;
-            accrued += profit;
-            const at = new Date(createdAt.getTime() + (d + 1) * 86400000);
-            await client.query(
-              `INSERT INTO bot_histories (user_id, activation_id, bot_id, profit, profit_percent, created_at)
-               VALUES ($1,$2,$3,$4,$5,$6)`,
-              [demoId, actId, bot.id, profit, pct.toFixed(2), at],
-            );
-            await client.query(
-              `INSERT INTO transactions (user_id, type, amount, description, created_at)
-               VALUES ($1,'credit',$2,$3,$4)`,
-              [demoId, profit, `Daily AI profit — ${bot.name}`, at],
-            );
-          }
-          await client.query(
-            "UPDATE bot_activations SET profit = $1, balance = capital + $1 WHERE id = $2",
-            [accrued.toFixed(2), actId],
-          );
-        }
-
-        // Demo open positions across several asset classes.
-        const seeds: { symbol: string; side: "long" | "short"; leverage: number; margin: number; hoursAgo: number }[] = [
-          { symbol: "BTC/USD", side: "long", leverage: 3, margin: 900, hoursAgo: 30 },
-          { symbol: "NVDA", side: "long", leverage: 2, margin: 600, hoursAgo: 20 },
-          { symbol: "EUR/USD", side: "short", leverage: 10, margin: 300, hoursAgo: 8 },
-          { symbol: "XAU/USD", side: "long", leverage: 5, margin: 400, hoursAgo: 5 },
-        ];
-        let locked = 0;
-        for (const s of seeds) {
-          const inst = getInstrument(s.symbol);
-          if (!inst) continue;
-          const openedAt = new Date(Date.now() - s.hoursAgo * 3600000);
-          const entry = priceAt(inst, openedAt.getTime());
-          const notional = s.margin * s.leverage;
-          const qty = notional / entry;
-          const fee = Math.round(notional * 0.0005 * 100) / 100;
-          await client.query(
-            `INSERT INTO positions (user_id, symbol, name, category, side, product, leverage, qty, entry_price, margin, fee, status, opened_at)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'open',$12)`,
-            [
-              demoId,
-              inst.symbol,
-              inst.name,
-              inst.category,
-              s.side,
-              "margin",
-              s.leverage,
-              qty.toFixed(8),
-              entry.toFixed(8),
-              s.margin,
-              fee,
-              openedAt,
-            ],
-          );
-          locked += s.margin + fee;
-        }
-
-        await client.query(
-          `INSERT INTO transactions (user_id, type, amount, description, created_at)
-           VALUES ($1,'credit',5000,'Deposit via USDT TRC20', NOW() - INTERVAL '4 days'),
-                  ($1,'debit',4000,'Bot [Vornex Nova] activation', NOW() - INTERVAL '3 days'),
-                  ($1,'debit',2500,'Bot [Vornex Pulse] activation', NOW() - INTERVAL '1 day'),
-                  ($1,'debit',$2,'Margin allocated to open positions', NOW() - INTERVAL '5 hours')`,
-          [demoId, locked.toFixed(2)],
-        );
-        await client.query("UPDATE users SET balance = balance - $1 WHERE id = $2", [locked.toFixed(2), demoId]);
-      }
-    }
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});

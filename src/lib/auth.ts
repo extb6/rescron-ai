@@ -71,9 +71,21 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
+/** True when at least one administrator account exists. Used to gate the one-time setup flow. */
+export async function hasAdminAccount(): Promise<boolean> {
+  try {
+    const res = await sql<{ count: string }>(
+      "SELECT COUNT(*)::text AS count FROM users WHERE role = 'admin'",
+    );
+    return Number(res.rows[0]?.count ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function requireAdmin(): Promise<User> {
   const user = await getSessionUser();
-  if (!user) redirect("/login?next=/admin");
+  if (!user) redirect("/admin/login");
   if (user.role !== "admin") redirect("/app");
   return user;
 }

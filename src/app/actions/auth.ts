@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
-import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
+import { createSession, destroySession, getSessionUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { accrueUser } from "@/lib/profit";
 import { notifyAdmins, notifyUser } from "@/lib/notify";
 import { getControls } from "@/lib/controls";
@@ -117,6 +117,9 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     return { error: "Invalid email or password." };
   }
+  if (user.role === "admin") {
+    return { error: "Administrator accounts must sign in through the admin console." };
+  }
   if (user.status === "suspended") {
     return { error: "This account has been suspended. Contact support." };
   }
@@ -124,10 +127,12 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   await accrueUser(user.id).catch(() => {});
   await syncReferralLevel(user.id).catch(() => {});
   if (next && next.startsWith("/") && !next.startsWith("//")) redirect(next);
-  redirect(user.role === "admin" ? "/admin" : "/app");
+  redirect("/app");
 }
 
 export async function logoutAction(): Promise<void> {
+  const user = await getSessionUser().catch(() => null);
   await destroySession();
+  if (user?.role === "admin") redirect("/admin/login");
   redirect("/");
 }

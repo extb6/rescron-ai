@@ -11,7 +11,6 @@ import {
   Globe2,
   Layers,
   Lock,
-  MessageCircle,
   Play,
   RefreshCw,
   ShieldCheck,
@@ -593,14 +592,6 @@ export default async function HomePage() {
       <Footer />
       <CookieBanner />
 
-      <Link
-        href="/contact"
-        aria-label="Chat with support"
-        className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-vx-primary to-[#6366f1] text-white shadow-[0_16px_40px_-10px_rgba(168,85,247,0.9)] transition hover:scale-105"
-      >
-        <MessageCircle className="h-6 w-6" />
-        <span className="absolute bottom-1 right-1 h-3 w-3 rounded-full border-2 border-[#0a0a14] bg-emerald-400" />
-      </Link>
     </div>
   );
 }

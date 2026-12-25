@@ -93,16 +93,13 @@ createdb rescron
 export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/rescron
 ```
 
-The schema is created automatically on first request (`src/lib/db.ts`), together with the seeded bots, admin user and demo account.
+The schema is created automatically on first request (`src/lib/db.ts`), together with the seeded bots, plans and platform settings. No default admin or demo accounts are created.
 
-### Demo accounts
+### First admin setup
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Trader | `demo@rescron.ai` | `Demo#2025` |
-| Admin | `admin@rescron.ai` | `Rescron#2025` |
+There are no seeded admin or demo accounts. On a fresh database, visit **`/admin/setup`** to create the first administrator account. The setup page is available only once — as soon as an admin exists it locks and redirects to **`/admin/login`**.
 
-The demo user is seeded with sample AI portfolios, open positions across asset classes and 30 days of profit history (set `SEED_DEMO=false` to disable). Admin credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; the demo email can be overridden with `DEMO_EMAIL`.
+Admin sign-in lives at `/admin/login`, separate from the user auth pages. If the admin password is forgotten, use **`/admin/forgot-password`** to request a single-use reset link by email (valid for 60 minutes), or change the password from **Admin → Settings → Admin password** while signed in.
 
 ## Environment variables
 
@@ -110,10 +107,7 @@ The demo user is seeded with sample AI portfolios, open positions across asset c
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | Neon Postgres pooled connection string (or local Postgres URL) |
 | `JWT_SECRET` | ✅ | Long random string used to sign session cookies (`openssl rand -base64 32`) |
-| `ADMIN_EMAIL` | – | Seeded admin email (default `admin@rescron.ai`) |
-| `ADMIN_PASSWORD` | – | Seeded admin password (default `Rescron#2025`) |
-| `SEED_DEMO` | – | Set `false` to skip the demo trader account |
-| `DEMO_EMAIL` | – | Demo trader email (default `demo@rescron.ai`) |
+| `ADMIN_EMAIL` | – | Operations inbox for admin email notifications (default `admin@rescron.ai`) |
 | `CRON_SECRET` | – | If set, Vercel Cron must send `Authorization: Bearer <CRON_SECRET>` to `/api/cron/accrue` |
 
 ## Deploy to Vercel
@@ -122,7 +116,7 @@ The demo user is seeded with sample AI portfolios, open positions across asset c
 2. In Vercel: **Add New → Project → Import** the repository.
 3. Add a database: **Storage → Create Database → Neon** (Vercel Marketplace). This automatically injects `DATABASE_URL` into the project.
    - Or create the database at <https://neon.tech> and paste the pooled URL manually.
-4. Add environment variables: `JWT_SECRET`, and optionally `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CRON_SECRET`.
+4. Add environment variables: `JWT_SECRET`, and optionally `ADMIN_EMAIL`, `CRON_SECRET`, plus `RESEND_API_KEY` or SMTP settings for email delivery.
 5. Deploy. The schema seeds itself on the first request.
 
 Or from the CLI:

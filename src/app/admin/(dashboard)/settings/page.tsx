@@ -1,5 +1,6 @@
 import { getSettings, numSetting } from "@/lib/settings";
 import { SettingsForm } from "@/components/admin/SettingsForm";
+import { AdminPasswordForm } from "@/components/auth/AdminAuthForms";
 
 export const metadata = { title: "Admin · Settings" };
 export const dynamic = "force-dynamic";
@@ -35,6 +36,16 @@ export default async function AdminSettingsPage() {
             referral_pct: String(numSetting(settings, "referral_pct", 5)),
           }}
         />
+      </section>
+
+      <section className="neon-card max-w-3xl p-5 sm:p-6">
+        <h2 className="text-sm font-semibold text-white">Admin password</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Change your administrator password here, or use the forgot-password flow on the admin sign-in page if you are locked out.
+        </p>
+        <div className="mt-5">
+          <AdminPasswordForm />
+        </div>
       </section>
 
       <section className="neon-card max-w-3xl p-5 sm:p-6">

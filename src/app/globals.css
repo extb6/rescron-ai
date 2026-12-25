@@ -672,3 +672,10 @@ body {
 body.smartsupp-hidden #smartsupp-widget-container {
   display: none !important;
 }
+
+/* On small screens, float the chat launcher above the cookie banner while it is open. */
+@media (max-width: 639px) {
+  body.cookie-banner-visible #smartsupp-widget-container [data-testid="widgetButtonFrame"] {
+    bottom: calc(var(--cookie-banner-offset, 280px) + 16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

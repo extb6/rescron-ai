@@ -28,6 +28,7 @@ export type EmailEvent =
   | "bonus_transferred"
   | "balance_adjustment"
   | "password_changed"
+  | "password_reset"
   | "kyc_submitted"
   | "kyc_decision"
   | "account_status"
@@ -287,6 +288,16 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     ctaLabel: "Review security",
     ctaHref: "/app/settings?tab=security",
   },
+  password_reset: {
+    label: "Password reset requested",
+    category: "Account",
+    badge: "PASSWORD RESET",
+    accent: "#f59e0b",
+    headline: "Reset your password.",
+    intro: "We received a request to reset your administrator password. Use the secure button below to choose a new one.",
+    ctaLabel: "Reset password",
+    ctaHref: "/admin/reset-password",
+  },
   kyc_submitted: {
     label: "KYC submitted",
     category: "Account",
@@ -483,6 +494,9 @@ export function renderEmailText(input: RenderEmailInput): string {
     lines.push("");
     for (const d of input.details) lines.push(`${d.label}: ${d.value}`);
   }
-  lines.push("", `${input.ctaLabel || meta.ctaLabel}: ${input.baseUrl}${input.ctaHref || meta.ctaHref}`);
+  const ctaLabel = input.ctaLabel || meta.ctaLabel;
+  const rawCtaHref = input.ctaHref || meta.ctaHref;
+  const ctaHref = rawCtaHref.startsWith("/") ? `${input.baseUrl}${rawCtaHref}` : rawCtaHref;
+  lines.push("", `${ctaLabel}: ${ctaHref}`);
   return lines.join("\n");
 }

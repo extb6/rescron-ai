@@ -36,7 +36,7 @@ export function RegisterForm({ referral = "" }: { referral?: string }) {
       </div>
       <div>
         <label className="label" htmlFor="referral">Referral code (optional)</label>
-        <input id="referral" name="referral" defaultValue={referral} className="input font-mono uppercase" placeholder="RCDEMO01" />
+        <input id="referral" name="referral" defaultValue={referral} className="input font-mono uppercase" placeholder="Optional code" />
         {referral && (
           <p className="mt-1.5 flex items-center gap-1.5 text-xs text-neon-lime">
             <Gift className="h-3.5 w-3.5" /> You were invited with code {referral}
