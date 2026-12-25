@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Preloader } from "@/components/site/Preloader";
+import { SmartsuppChat } from "@/components/site/SmartsuppChat";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://vornexchain.pro"),
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-ink-950 font-sans text-slate-100 antialiased">
         <Preloader />
         {children}
+        <SmartsuppChat />
       </body>
     </html>
   );

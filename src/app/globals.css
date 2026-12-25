@@ -659,3 +659,16 @@ body {
     transform: none;
   }
 }
+
+/* ---------- Smartsupp live chat ---------- */
+/* Lift the chat launcher above the sticky mobile bottom navbar in the user dashboard. */
+@media (max-width: 1023px) {
+  body.smartsupp-above-mobile-nav #smartsupp-widget-container [data-testid="widgetButtonFrame"] {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Keep the live chat out of the admin panel. */
+body.smartsupp-hidden #smartsupp-widget-container {
+  display: none !important;
+}
