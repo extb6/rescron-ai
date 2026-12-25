@@ -12,6 +12,16 @@ export type User = {
   kyc_status: string;
   status?: string;
   created_at: string;
+  admin_role?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  whatsapp?: string | null;
+  telegram?: string | null;
+  zangi?: string | null;
+  email_verified?: boolean | null;
+  ambassador_status?: string | null;
+  ambassador_since?: string | null;
+  trading_blocked?: boolean | null;
 };
 
 export type Bot = {

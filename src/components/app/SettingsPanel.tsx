@@ -2,9 +2,24 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { AlertCircle, Bell, CheckCircle2, KeyRound, Monitor, Save, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import {
+  AlertCircle,
+  BadgeCheck,
+  Bell,
+  CheckCircle2,
+  Clock,
+  KeyRound,
+  Monitor,
+  Palette,
+  Save,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserRound,
+  XCircle,
+} from "lucide-react";
 import { saveUserPrefsAction, type ActionState } from "@/app/actions/notifications";
-import { ProfileForm, PasswordForm, KycForm } from "@/components/app/ProfileForms";
+import { KycForm, PasswordForm, ProfileForm, ResendVerificationButton } from "@/components/app/ProfileForms";
+import { ThemeSwitcher } from "@/components/site/ThemeSwitcher";
 import type { UserPrefs } from "@/lib/prefs";
 
 const TABS = [
@@ -12,9 +27,36 @@ const TABS = [
   { id: "security", label: "Security", icon: ShieldCheck },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "preferences", label: "Trading preferences", icon: SlidersHorizontal },
-  { id: "appearance", label: "Appearance", icon: Monitor },
+  { id: "appearance", label: "Appearance", icon: Palette },
   { id: "kyc", label: "KYC verification", icon: KeyRound },
 ] as const;
+
+export type KycSubmissionRow = {
+  id: number;
+  full_name: string;
+  country: string;
+  document_type: string;
+  document_number: string;
+  status: string;
+  reason: string;
+  created_at: string;
+  reviewed_at: string | null;
+};
+
+export type SettingsUser = {
+  name: string;
+  username: string;
+  email: string;
+  phone?: string | null;
+  country?: string | null;
+  whatsapp?: string | null;
+  telegram?: string | null;
+  zangi?: string | null;
+  email_verified?: boolean | null;
+  kyc_status: string;
+  created_at: string;
+  ambassador_status?: string | null;
+};
 
 function Toggle({ name, label, hint, checked }: { name: string; label: string; hint: string; checked: boolean }) {
   return (
@@ -49,14 +91,32 @@ function PrefsForm({ prefs, children }: { prefs: UserPrefs; children: React.Reac
   );
 }
 
+function kycBadge(status: string) {
+  if (status === "verified") return "border-neon-lime/30 bg-neon-lime/10 text-neon-lime";
+  if (status === "pending") return "border-neon-amber/30 bg-neon-amber/10 text-neon-amber";
+  if (status === "rejected") return "border-neon-red/30 bg-neon-red/10 text-neon-red";
+  return "border-white/10 bg-white/5 text-slate-300";
+}
+
+function kycLabel(status: string) {
+  if (status === "verified") return "Verified";
+  if (status === "pending") return "Pending review";
+  if (status === "rejected") return "Declined";
+  return "Not submitted";
+}
+
 export function SettingsPanel({
   tab,
   prefs,
   user,
+  submissions = [],
+  kycInstructions = "",
 }: {
   tab: string;
   prefs: UserPrefs;
-  user: { name: string; username: string; email: string; kyc_status: string; created_at: string };
+  user: SettingsUser;
+  submissions?: KycSubmissionRow[];
+  kycInstructions?: string;
 }) {
   const active = TABS.some((t) => t.id === tab) ? tab : "profile";
 
@@ -83,9 +143,25 @@ export function SettingsPanel({
 
       {active === "profile" && (
         <section className="neon-card max-w-3xl">
-          <h2 className="text-sm font-semibold text-white">Personal information</h2>
-          <p className="mt-1 text-xs text-slate-500">Member since {new Date(user.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
-          <div className="mt-5"><ProfileForm name={user.name} username={user.username} email={user.email} /></div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Personal information</h2>
+              <p className="mt-1 text-xs text-slate-500">Member since {new Date(user.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+            </div>
+            <ResendVerificationButton verified={Boolean(user.email_verified)} />
+          </div>
+          <div className="mt-5">
+            <ProfileForm
+              name={user.name}
+              username={user.username}
+              email={user.email}
+              phone={user.phone ?? ""}
+              country={user.country ?? ""}
+              whatsapp={user.whatsapp ?? ""}
+              telegram={user.telegram ?? ""}
+              zangi={user.zangi ?? ""}
+            />
+          </div>
         </section>
       )}
 
@@ -100,7 +176,7 @@ export function SettingsPanel({
             <h2 className="text-sm font-semibold text-white">Security checklist</h2>
             <ul className="mt-4 space-y-3 text-xs text-slate-400">
               <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 text-neon-lime" /> Sessions are protected with signed HTTP-only cookies and expire after 7 days.</li>
-              <li className="flex items-start gap-2"><ShieldCheck className={`mt-0.5 h-4 w-4 ${user.kyc_status === "verified" ? "text-neon-lime" : "text-neon-amber"}`} /> Identity verification: <span className="uppercase text-slate-200">{user.kyc_status}</span>.</li>
+              <li className="flex items-start gap-2"><ShieldCheck className={`mt-0.5 h-4 w-4 ${user.kyc_status === "verified" ? "text-neon-lime" : "text-neon-amber"}`} /> Identity verification: <span className="uppercase text-slate-200">{kycLabel(user.kyc_status)}</span>.</li>
               <li className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 text-neon-lime" /> Every password change and account suspension triggers a notification.</li>
             </ul>
           </section>
@@ -115,7 +191,7 @@ export function SettingsPanel({
             <PrefsForm prefs={prefs}>
               <Toggle name="notify_trades" label="Trade updates" hint="Order opened, closed and liquidation alerts" checked={prefs.notify_trades !== "false"} />
               <Toggle name="notify_wallet" label="Wallet & transfers" hint="Deposits, withdrawals, confirmations and incoming transfers" checked={prefs.notify_wallet !== "false"} />
-              <Toggle name="notify_bots" label="AI portfolio payouts" hint="Daily profit credits and cycle completions" checked={prefs.notify_bots !== "false"} />
+              <Toggle name="notify_bots" label="SpotGride Bot payouts" hint="Bot profit credits and cycle completions" checked={prefs.notify_bots !== "false"} />
               <Toggle name="notify_security" label="Security alerts" hint="Password changes and account status changes" checked={prefs.notify_security !== "false"} />
               <Toggle name="notify_announcements" label="Announcements" hint="Platform news and broadcasts" checked={prefs.notify_announcements !== "false"} />
             </PrefsForm>
@@ -161,30 +237,91 @@ export function SettingsPanel({
       )}
 
       {active === "appearance" && (
-        <section className="neon-card max-w-3xl">
-          <h2 className="text-sm font-semibold text-white">Appearance</h2>
-          <p className="mt-1 text-xs text-slate-500">Tune dashboard density to match your screen and workflow.</p>
-          <div className="mt-5">
-            <PrefsForm prefs={prefs}>
-              <Toggle name="compact_view" label="Compact dashboard" hint="Tighter card spacing and slightly smaller text across user pages" checked={prefs.compact_view === "true"} />
-            </PrefsForm>
-          </div>
-        </section>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="neon-card">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Monitor className="h-4 w-4 text-brand-bright" /> Theme
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">Choose dark, light or follow your device setting. Applies across the public site and dashboard.</p>
+            <div className="mt-5">
+              <ThemeSwitcher variant="full" />
+            </div>
+          </section>
+          <section className="neon-card">
+            <h2 className="text-sm font-semibold text-white">Dashboard density</h2>
+            <p className="mt-1 text-xs text-slate-500">Tune spacing to match your screen and workflow.</p>
+            <div className="mt-5">
+              <PrefsForm prefs={prefs}>
+                <Toggle name="compact_view" label="Compact dashboard" hint="Tighter card spacing and slightly smaller text across user pages" checked={prefs.compact_view === "true"} />
+              </PrefsForm>
+            </div>
+          </section>
+        </div>
       )}
 
       {active === "kyc" && (
-        <section className="neon-card">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-white">Identity verification (KYC)</h2>
-              <p className="mt-1 text-xs text-slate-500">Optional for trading, recommended for higher withdrawal limits.</p>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <section className="neon-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <BadgeCheck className="h-4 w-4 text-brand-bright" /> Identity verification (KYC)
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">Required for certain features and the Ambassador programme.</p>
+              </div>
+              <span className={`badge ${kycBadge(user.kyc_status)}`}>{kycLabel(user.kyc_status)}</span>
             </div>
-            <span className={`badge ${user.kyc_status === "verified" ? "border-neon-lime/30 bg-neon-lime/10 text-neon-lime" : user.kyc_status === "pending" ? "border-neon-amber/30 bg-neon-amber/10 text-neon-amber" : "border-white/10 bg-white/5 text-slate-300"}`}>
-              {user.kyc_status}
-            </span>
-          </div>
-          <div className="mt-5 max-w-xl"><KycForm /></div>
-        </section>
+
+            {kycInstructions && (
+              <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs leading-relaxed text-slate-400">{kycInstructions}</p>
+            )}
+
+            {user.kyc_status === "verified" ? (
+              <div className="mt-5 rounded-xl border border-neon-lime/25 bg-neon-lime/[0.06] px-4 py-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-neon-lime"><CheckCircle2 className="h-4 w-4" /> Your identity is verified</p>
+                <p className="mt-1 text-xs text-slate-400">All KYC-gated features are unlocked on your account.</p>
+              </div>
+            ) : user.kyc_status === "pending" ? (
+              <div className="mt-5 rounded-xl border border-neon-amber/25 bg-neon-amber/[0.06] px-4 py-4">
+                <p className="flex items-center gap-2 text-sm font-semibold text-neon-amber"><Clock className="h-4 w-4" /> Documents under review</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Our verification team is reviewing your submission. You&apos;ll receive a notification and email as soon as a decision is made.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-5 max-w-xl">
+                {user.kyc_status === "rejected" && (
+                  <p className="mb-4 flex items-start gap-2 rounded-lg border border-neon-red/30 bg-neon-red/10 px-3 py-2 text-xs text-neon-red">
+                    <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Your previous submission was declined. You can submit updated documents below.
+                  </p>
+                )}
+                <KycForm defaultCountry={user.country ?? ""} defaultPhone={user.phone ?? ""} />
+              </div>
+            )}
+          </section>
+
+          <section className="neon-card">
+            <h2 className="text-sm font-semibold text-white">Submission history</h2>
+            {submissions.length === 0 ? (
+              <p className="mt-4 text-xs text-slate-500">No KYC submissions yet.</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {submissions.map((s) => (
+                  <div key={s.id} className="rounded-xl border border-white/10 bg-black/30 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-white">{s.document_type.replace(/_/g, " ")} · {s.document_number}</p>
+                      <span className={`badge ${kycBadge(s.status)}`}>{kycLabel(s.status)}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {s.full_name} · {s.country} · {new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    </p>
+                    {s.reason && <p className="mt-2 text-[11px] leading-relaxed text-neon-red">Reviewer note: {s.reason}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

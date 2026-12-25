@@ -4,6 +4,7 @@ import { money } from "./format";
 import { notifyUser } from "./notify";
 import { applyBonusRules, syncReferralLevel, unlockReferralLevel } from "./bonuses";
 import { FEATURE_BY_SLUG } from "./features";
+import { SECTOR_BY_SLUG } from "./sectors";
 
 export type Plan = {
   id: number;
@@ -66,7 +67,11 @@ export function planAmountLabel(plan: Pick<Plan, "amount_type" | "min_amount" | 
 }
 
 export function featureName(slug: string): string {
-  return FEATURE_BY_SLUG.get(slug)?.name ?? (slug === "ai-bots" ? "AI Bots" : slug.replace(/-/g, " "));
+  return (
+    SECTOR_BY_SLUG.get(slug)?.name ??
+    FEATURE_BY_SLUG.get(slug)?.name ??
+    (slug === "ai-bots" ? "SpotGride Bots" : slug.replace(/-/g, " "))
+  );
 }
 
 export async function activatePlan(
@@ -107,6 +112,14 @@ export async function activatePlan(
         throw new Error(`Amount must be between ${money(p.min_amount)} and ${money(p.max_amount)}.`);
       }
 
+      const sectorRes = await client.query<{ min_level: number }>(
+        "SELECT min_level FROM sector_settings WHERE slug = $1",
+        [p.feature_slug],
+      );
+      const requiredLevel = sectorRes.rows[0]?.min_level ?? 0;
+      if (requiredLevel > 0 && Number(u.referral_level) < requiredLevel) {
+        throw new Error(`This sector requires loyalty level ${requiredLevel}. Reach level ${requiredLevel} to activate its plans.`);
+      }
       if (Number(u.balance) < amount) throw new Error("Insufficient balance. Deposit funds first.");
 
       const expiresAt = new Date(Date.now() + p.duration * 86_400_000);
@@ -157,4 +170,44 @@ export async function activatePlan(
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Could not activate plan." };
   }
+}
+
+export type SectorSettingRow = {
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  min_level: number;
+  status: boolean;
+};
+
+export async function getSectorSettings(): Promise<SectorSettingRow[]> {
+  try {
+    const res = await sql<SectorSettingRow>(
+      `SELECT slug, name, tagline, description, min_level::int AS min_level, status FROM sector_settings ORDER BY name ASC`,
+    );
+    return res.rows;
+  } catch {
+    return [];
+  }
+}
+
+/** Picks one recommended plan per sector (falls back to any active plans). */
+export async function getRecommendedPlans(limit = 4): Promise<Plan[]> {
+  const plans = await getPlans();
+  const seen = new Set<string>();
+  const picked: Plan[] = [];
+  for (const p of plans) {
+    if (!/recommended/i.test(p.tagline)) continue;
+    if (seen.has(p.feature_slug)) continue;
+    seen.add(p.feature_slug);
+    picked.push(p);
+  }
+  for (const p of plans) {
+    if (picked.length >= limit) break;
+    if (seen.has(p.feature_slug)) continue;
+    seen.add(p.feature_slug);
+    picked.push(p);
+  }
+  return picked.slice(0, limit);
 }

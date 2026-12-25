@@ -14,8 +14,9 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
-import { CookieBanner } from "@/components/site/CookieBanner";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { getSessionUser } from "@/lib/auth";
+import { getPublicConfig, getNavSectors } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
@@ -99,12 +100,16 @@ const SECTORS: Sector[] = [
 ];
 
 export default async function TradeSectorsPage() {
-  const user = await getSessionUser().catch(() => null);
+  const [user, config, navSectors] = await Promise.all([
+    getSessionUser().catch(() => null),
+    getPublicConfig().catch(() => null),
+    getNavSectors().catch(() => []),
+  ]);
   const primaryHref = user ? "/app/markets" : "/register";
 
   return (
     <div className="min-h-screen bg-[#0a0a14] text-white">
-      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} />
+      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.logo} companyName={config?.companyName} sectors={navSectors} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-20 sm:px-6 sm:py-24">
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-vx-primary/20 blur-[120px]" />
@@ -126,10 +131,11 @@ export default async function TradeSectorsPage() {
       <section className="px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {SECTORS.map((s) => (
-            <article
+            <Link
               key={s.slug}
               id={s.slug}
-              className="scroll-mt-24 rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:border-vx-primary/45"
+              href={`/sectors/${s.slug}`}
+              className="group scroll-mt-24 rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:-translate-y-0.5 hover:border-vx-primary/45"
             >
               <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${s.accent} to-transparent`}>
                 <s.icon className="h-5 w-5" />
@@ -143,7 +149,10 @@ export default async function TradeSectorsPage() {
                   </span>
                 ))}
               </div>
-            </article>
+              <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-vx-primary">
+                Explore sector &amp; plans <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </span>
+            </Link>
           ))}
         </div>
       </section>
@@ -175,8 +184,8 @@ export default async function TradeSectorsPage() {
         </div>
       </section>
 
-      <Footer />
-      <CookieBanner />
+      <SiteExtras />
+      <Footer companyName={config?.companyName} logo={config?.logo} description={config?.description} socials={config?.socials} email={config?.email} />
     </div>
   );
 }

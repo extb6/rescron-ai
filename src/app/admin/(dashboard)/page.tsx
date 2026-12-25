@@ -258,7 +258,7 @@ export default async function AdminPage() {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <Panel title="AI bots" subtitle="Live strategies and referral-level unlock gates." icon={Bot}>
+        <Panel title="SpotGride Bots" subtitle="Live strategies and referral-level unlock gates." icon={Bot}>
           <div className="overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[620px] text-left text-sm">
               <thead>

@@ -9,6 +9,7 @@ import { notifyUser } from "@/lib/notify";
 import { getSettings, numSetting } from "@/lib/settings";
 import { closePosition, markPrice, MIN_MARGIN } from "@/lib/trade";
 import { maxLeverageFor, productForCategory } from "@/lib/products";
+import { kycBlockMessage } from "@/lib/kyc";
 
 export type TradeState = { error?: string; success?: string; positionId?: number };
 
@@ -16,6 +17,8 @@ export async function openTradeAction(_prev: TradeState, formData: FormData): Pr
   const user = await requireUser();
   const controls = await getControls();
   if (controls.maintenance_mode || !controls.trading_enabled) return { error: "Trading is temporarily paused. Please try again later." };
+  const kycMsg = await kycBlockMessage(user, "trading");
+  if (kycMsg) return { error: kycMsg };
   const symbol = String(formData.get("symbol") || "");
   const side = String(formData.get("side") || "long") as "long" | "short";
   const leverage = Number(formData.get("leverage"));

@@ -7,13 +7,16 @@ import { getControls } from "@/lib/controls";
 import { notifyUser } from "@/lib/notify";
 import { applyBonusRules, syncReferralLevel, unlockReferralLevel } from "@/lib/bonuses";
 import { money } from "@/lib/format";
+import { kycBlockMessage } from "@/lib/kyc";
 
 export type ActionState = { error?: string; success?: string };
 
 export async function activateBotAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
   const controls = await getControls();
-  if (!controls.bots_enabled) return { error: "AI portfolios are temporarily paused. Please try again later." };
+  if (!controls.bots_enabled) return { error: "SpotGride Bots are temporarily paused. Please try again later." };
+  const kycMsg = await kycBlockMessage(user, "bots");
+  if (kycMsg) return { error: kycMsg };
   const botId = Number(formData.get("bot_id"));
   const capital = Number(formData.get("capital"));
   if (!Number.isFinite(botId) || !Number.isFinite(capital) || capital <= 0) {
@@ -65,7 +68,7 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
   }
 
   const botName = await sql<{ name: string }>("SELECT name FROM bots WHERE id = $1", [botId]);
-  const name = botName.rows[0]?.name ?? "AI portfolio";
+  const name = botName.rows[0]?.name ?? "SpotGride Bot";
   await notifyUser(user.id, {
     kind: "bot",
     title: `${name} activated`,

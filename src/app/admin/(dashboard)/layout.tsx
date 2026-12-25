@@ -3,12 +3,13 @@ import { sql } from "@/lib/db";
 import { getNotifications, getUnreadCount } from "@/lib/notify";
 import { getControls } from "@/lib/controls";
 import { DashboardShell } from "@/components/shell/DashboardShell";
+import { getPublicConfig } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [statsRes, notifications, unread, controls] = await Promise.all([
+  const [statsRes, notifications, unread, controls, config] = await Promise.all([
     sql<{ balance: string; pending: number }>(
       `SELECT
         (SELECT COALESCE(SUM(balance),0)::text FROM users) AS balance,
@@ -19,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     getNotifications("admin", admin.id, 30),
     getUnreadCount("admin", admin.id),
     getControls(),
+    getPublicConfig().catch(() => null),
   ]);
 
   return (
@@ -35,6 +37,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         initialNotifications={notifications}
         initialUnread={unread}
         announcement={controls.maintenance_mode ? "Maintenance mode is active on the user dashboard." : ""}
+        logo={config?.logo}
+        companyName={config?.companyName}
       />
       <main className="relative mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
         {children}

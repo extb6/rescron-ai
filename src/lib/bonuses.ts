@@ -69,7 +69,7 @@ export type UnlockSource = "plan" | "bot" | "task" | "referral" | "admin";
 
 const SOURCE_LABEL: Record<UnlockSource, string> = {
   plan: "Activating a plan",
-  bot: "Activating an AI portfolio",
+  bot: "Activating an SpotGride Bot",
   task: "Completing loyalty missions",
   referral: "Growing your referral network",
   admin: "An administrator reward",
@@ -90,7 +90,7 @@ export async function getUserReferralLevel(userId: number) {
 /**
  * Grants every active loyalty level up to `targetLevel`, awarding each level's
  * loyalty bonus once. Levels never lock plans — they are unlocked by activating
- * plans, activating AI portfolios, completing tasks or growing referrals.
+ * plans, activating SpotGride Bots, completing tasks or growing referrals.
  */
 export async function unlockReferralLevel(
   userId: number,

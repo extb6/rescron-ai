@@ -9,7 +9,7 @@ import { ActivateBotForm } from "@/components/app/ActivateBotForm";
 import type { Bot, Activation } from "@/lib/types";
 import { StatTile } from "@/components/ui/DashboardUI";
 
-export const metadata = { title: "AI Bots" };
+export const metadata = { title: "SpotGride Bots" };
 export const dynamic = "force-dynamic";
 
 export default async function BotsPage() {
@@ -46,7 +46,7 @@ export default async function BotsPage() {
 
   return (
     <div className="space-y-8">
-      {!controls.bots_enabled && <PausedNotice feature="AI portfolio activations" />}
+      {!controls.bots_enabled && <PausedNotice feature="SpotGride Bot activations" />}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Available balance" value={money(user.balance)} icon={Wallet} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub="Ready to allocate" />
         <StatTile label="Bot profit" value={money(totalProfit)} icon={TrendingUp} accent="text-neon-lime" ring="border-neon-lime/25 bg-neon-lime/10" sub="Earned across all bots" />

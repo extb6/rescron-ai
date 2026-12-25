@@ -18,7 +18,7 @@ export type BonusRuleValues = {
 
 const TRIGGERS = [
   ["plan_activation", "Plan activated"],
-  ["bot_activation", "AI portfolio activated"],
+  ["bot_activation", "SpotGride Bot activated"],
   ["first_deposit", "First approved deposit"],
   ["deposit", "Every approved deposit"],
   ["referral_signup", "Referral signs up"],
@@ -49,7 +49,7 @@ export function BonusRuleForm({
           <span className="label">Feature</span>
           <select name="feature_slug" defaultValue={initial?.feature_slug || "all"} className="input">
             <option value="all">All features</option>
-            <option value="ai-bots">AI Bots</option>
+            <option value="ai-bots">SpotGride Bots</option>
             {features.map((f) => <option key={f.slug} value={f.slug}>{f.name}</option>)}
           </select>
         </label>

@@ -3,7 +3,9 @@ import {
   ArrowRight,
   Award,
   BarChart3,
+  Bot,
   Brain,
+  CalendarClock,
   Check,
   CheckCircle2,
   Coins,
@@ -15,7 +17,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
-  Star,
   TrendingDown,
   TrendingUp,
   Zap,
@@ -27,8 +28,11 @@ import { HeroSlides } from "@/components/site/HeroSlides";
 import { ReturnCalculator } from "@/components/site/ReturnCalculator";
 import { Testimonials } from "@/components/site/Testimonials";
 import { TradingTerminal } from "@/components/site/TradingTerminal";
-import { CookieBanner } from "@/components/site/CookieBanner";
+import { SiteExtras } from "@/components/site/SiteExtras";
 import { getSessionUser } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
+import { getPublicConfig, getNavSectors, parseHomepage } from "@/lib/site-config";
+import { getRecommendedPlans, getSectorSettings, featureName, planAmountLabel, payoutFrequencyLabel, type Plan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -111,53 +115,28 @@ const FUTURES_POINTS: { icon: LucideIcon; title: string; body: string; color: st
   },
 ];
 
-const BAR_HEIGHTS = [38, 62, 48, 74, 56, 86, 64, 92, 70, 80, 58, 88, 72, 96];
-
-const PLANS = [
+const BOT_POINTS: { icon: LucideIcon; title: string; body: string; color: string }[] = [
   {
-    name: "Basic Plan",
-    range: "$250 - $4,999",
-    daily: "2%",
-    duration: "7 days",
-    roi: "14%",
-    accent: "from-sky-500/25 via-sky-500/5",
-    border: "border-sky-400/25",
-    icon: Layers,
+    icon: Bot,
+    title: "SpotGride strategy engine",
+    body: "Each SpotGride bot runs a managed grid strategy that adapts to volatility and executes automatically, 24/7.",
+    color: "text-vx-primary bg-vx-primary/15",
   },
   {
-    name: "Classic Plan",
-    range: "$5,000 - $19,999",
-    daily: "4%",
-    duration: "10 days",
-    roi: "40%",
-    accent: "from-vx-primary/35 via-vx-primary/10",
-    border: "border-vx-primary/60",
-    icon: Star,
-    popular: true,
+    icon: CalendarClock,
+    title: "Scheduled earnings",
+    body: "Earnings accrue continuously and are credited to your available balance on the bot's payout schedule.",
+    color: "text-emerald-400 bg-emerald-400/15",
   },
   {
-    name: "Bronze Plan",
-    range: "$20,000 - $49,999",
-    daily: "6%",
-    duration: "15 days",
-    roi: "90%",
-    accent: "from-amber-600/30 via-amber-600/5",
-    border: "border-amber-500/30",
-    icon: Award,
-  },
-  {
-    name: "Premium Plan",
-    range: "$50,000 - Unlimited",
-    daily: "10%",
-    duration: "20 days",
-    roi: "200%",
-    accent: "from-teal-500/25 via-teal-500/5",
-    border: "border-teal-400/30",
-    icon: Sparkles,
+    icon: ShieldCheck,
+    title: "Capital returned at cycle end",
+    body: "Your allocated capital is returned automatically when the cycle completes — no manual claim required.",
+    color: "text-amber-400 bg-amber-400/15",
   },
 ];
 
-const PLAN_FEATURES = ["24/7 Live Support", "Instant Withdrawal", "Xchain AI Trading", "Real-time Analytics"];
+const BAR_HEIGHTS = [38, 62, 48, 74, 56, 86, 64, 92, 70, 80, 58, 88, 72, 96];
 
 const COMPLIANCE = [
   "Registered with Financial Regulatory Authorities",
@@ -186,27 +165,12 @@ const DOCUMENTS = [
   },
 ];
 
-const WHY_CHOOSE: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: Zap, title: "Lightning Fast", body: "Execute trades in milliseconds with our advanced matching engine." },
-  { icon: ShieldCheck, title: "Bank-Grade Security", body: "Your assets are protected with military-grade encryption and cold storage." },
-  { icon: BarChart3, title: "Advanced Analytics", body: "Real-time market data and AI-powered insights to inform your decisions." },
-  { icon: Globe2, title: "Global Access", body: "Trade from anywhere with support for 150+ countries worldwide." },
-  { icon: Lock, title: "Self-Custody", body: "Maintain full control of your assets with non-custodial wallet integration." },
-  { icon: Layers, title: "Multi-Asset", body: "Trade crypto, forex, stocks, and commodities all in one place." },
-];
+const WHY_ICONS: LucideIcon[] = [Zap, ShieldCheck, BarChart3, Globe2, Lock, Layers];
 
-function SectionHeading({
-  title,
-  subtitle,
-}: {
-  title: React.ReactNode;
-  subtitle?: string;
-}) {
+function SectionHeading({ title, subtitle }: { title: React.ReactNode; subtitle?: string }) {
   return (
     <div className="mx-auto max-w-3xl text-center">
-      <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-tight">
-        {title}
-      </h2>
+      <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-tight">{title}</h2>
       {subtitle && <p className="mt-4 text-sm leading-relaxed text-vx-mutedfg sm:text-base">{subtitle}</p>}
     </div>
   );
@@ -215,22 +179,36 @@ function SectionHeading({
 const gradient = "bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text text-transparent";
 
 export default async function HomePage() {
-  const user = await getSessionUser().catch(() => null);
+  const [user, settings, config, sectors, recommended, sectorRows] = await Promise.all([
+    getSessionUser().catch(() => null),
+    getSettings().catch(() => ({}) as Record<string, string>),
+    getPublicConfig().catch(() => null),
+    getNavSectors().catch(() => []),
+    getRecommendedPlans(4).catch(() => [] as Plan[]),
+    getSectorSettings().catch(() => []),
+  ]);
+  const content = parseHomepage(settings);
   const primaryHref = user ? "/app" : "/register";
+  const levelBySlug = new Map(sectorRows.map((r) => [r.slug, r.min_level]));
+  const featured = recommended.length ? recommended : [];
+  const videoUrl = content.videoUrl || config?.videoUrl || "";
 
   return (
     <div className="min-h-screen bg-[#0a0a14] text-white">
-      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} />
+      <Navbar
+        loggedIn={Boolean(user)}
+        isAdmin={user?.role === "admin"}
+        logo={config?.logo}
+        companyName={config?.companyName}
+        sectors={sectors}
+      />
 
-      <HeroSlides primaryHref={primaryHref} />
+      <HeroSlides primaryHref={primaryHref} content={content} />
 
       {/* Direct access + launch buttons + video */}
       <section className="border-y border-white/[0.06] bg-[#0a0a14] px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-5xl text-center">
-          <p className="mx-auto max-w-3xl text-base leading-relaxed text-vx-mutedfg sm:text-lg">
-            Direct access to high-liquidity markets. Trade Stocks, Forex, and Crypto Futures with up to 100x leverage
-            on our institutional matching engine.
-          </p>
+          <p className="mx-auto max-w-3xl text-base leading-relaxed text-vx-mutedfg sm:text-lg">{content.intro}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/app/trade"
@@ -239,35 +217,37 @@ export default async function HomePage() {
               Launch Terminal - Futures <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/app/trade"
+              href="/plans"
               className="inline-flex h-12 items-center gap-2 rounded-lg border border-vx-accent/40 px-6 text-sm font-semibold text-vx-accent transition hover:bg-vx-accent/10"
             >
-              Launch Terminal - Forex
+              Explore Plans <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <Link
-            href="https://www.youtube.com/watch?v=pp6S1eZaO6A"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Watch Welcome to VornexChain on YouTube"
-            className="group relative mt-10 block overflow-hidden rounded-2xl border border-vx-border bg-black shadow-[0_40px_120px_-40px_rgba(168,85,247,0.35)]"
-          >
-            <div className="aspect-video">
-              <img
-                src="/images/video-poster.jpg"
-                alt="Welcome to VornexChain"
-                className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.02] group-hover:opacity-100"
-              />
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/50 via-transparent to-black/20">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-vx-primary to-vx-accent text-white shadow-[0_16px_50px_-10px_rgba(168,85,247,0.95)] transition group-hover:scale-110">
-                <Play className="ml-1 h-7 w-7 fill-current" />
+          {videoUrl && (
+            <Link
+              href={videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Watch ${content.videoTitle}`}
+              className="group relative mt-10 block overflow-hidden rounded-2xl border border-vx-border bg-black shadow-[0_40px_120px_-40px_rgba(168,85,247,0.35)]"
+            >
+              <div className="aspect-video">
+                <img
+                  src="/images/video-poster.jpg"
+                  alt={content.videoTitle}
+                  className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.02] group-hover:opacity-100"
+                />
+              </div>
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/50 via-transparent to-black/20">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-vx-primary to-vx-accent text-white shadow-[0_16px_50px_-10px_rgba(168,85,247,0.95)] transition group-hover:scale-110">
+                  <Play className="ml-1 h-7 w-7 fill-current" />
+                </span>
+              </div>
+              <span className="absolute bottom-4 left-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
+                {content.videoTitle}
               </span>
-            </div>
-            <span className="absolute bottom-4 left-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
-              Welcome to VornexChain
-            </span>
-          </Link>
+            </Link>
+          )}
         </div>
       </section>
 
@@ -318,8 +298,31 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* SpotGride Bots */}
+      <section id="bots" className="border-y border-white/[0.06] bg-gradient-to-b from-[#0e0b1d] to-[#0a0a14] px-4 py-20 sm:px-6 sm:py-28">
+        <div className="mx-auto max-w-6xl">
+          <SectionHeading title={<>{content.botsTitle}</>} subtitle={content.botsSubtitle} />
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {BOT_POINTS.map((p) => (
+              <div key={p.title} className="rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:border-vx-primary/40">
+                <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${p.color}`}>
+                  <p.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-base font-bold text-white">{p.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-vx-mutedfg">{p.body}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Link href={user ? "/app/bots" : "/register"} className="inline-flex h-11 items-center gap-2 rounded-lg border border-vx-accent/40 px-6 text-sm font-semibold text-vx-accent transition hover:bg-vx-accent/10">
+              {user ? "Open SpotGride Bots" : "Start with SpotGride Bots"} <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* How Xchain combines futures for passive income */}
-      <section className="border-y border-white/[0.06] bg-gradient-to-b from-[#0e0b1d] to-[#0a0a14] px-4 py-20 sm:px-6 sm:py-28">
+      <section className="border-b border-white/[0.06] px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             title={
@@ -356,9 +359,7 @@ export default async function HomePage() {
             <div className="rounded-2xl border border-vx-border bg-[#12121c] p-6 sm:p-7">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-bold text-white">Live Futures Performance</h3>
-                <span className="rounded-full border border-vx-border bg-vx-bg px-2.5 py-1 text-[10px] text-vx-mutedfg">
-                  Last 24h
-                </span>
+                <span className="rounded-full border border-vx-border bg-vx-bg px-2.5 py-1 text-[10px] text-vx-mutedfg">Last 24h</span>
               </div>
 
               <div className="mt-6 flex h-40 items-end gap-1.5 sm:gap-2">
@@ -397,78 +398,91 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Investment plans */}
+      {/* Auto trading plans */}
       <section id="plans" className="px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            title="Choose Your Investment Plan"
-            subtitle="Start earning passive income today with our flexible investment plans powered by Xchain AI technology."
-          />
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            {PLANS.map((p) => (
-              <div
-                key={p.name}
-                className={`relative flex flex-col rounded-2xl border ${p.border} bg-gradient-to-b ${p.accent} to-[#12121c] p-6 ${p.popular ? "shadow-[0_0_60px_-18px_rgba(168,85,247,0.65)]" : ""}`}
-              >
-                {p.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-vx-primary to-vx-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-                    Most Popular
-                  </span>
-                )}
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/[0.06] text-vx-primary">
-                  <p.icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 text-lg font-bold text-white">{p.name}</h3>
-                <p className="mt-1 font-mono text-sm text-vx-mutedfg">{p.range}</p>
-
-                <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/25 p-4 text-center">
-                  <p className="text-[10px] uppercase tracking-widest text-vx-mutedfg">Daily Return</p>
-                  <p className="mt-1 bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text font-mono text-3xl font-bold text-transparent">
-                    {p.daily}
-                  </p>
-                </div>
-
-                <dl className="mt-4 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <dt className="text-vx-mutedfg">Duration</dt>
-                    <dd className="font-semibold text-white">{p.duration}</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-vx-mutedfg">Referral Bonus</dt>
-                    <dd className="font-semibold text-white">10%</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-vx-mutedfg">Total ROI</dt>
-                    <dd className="font-semibold text-vx-accent">{p.roi}</dd>
-                  </div>
-                </dl>
-
-                <ul className="mt-5 space-y-2 border-t border-white/[0.06] pt-4 text-xs text-slate-300">
-                  {PLAN_FEATURES.map((f) => (
-                    <li key={f} className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-vx-primary" /> {f}
-                    </li>
-                  ))}
-                </ul>
-
-                <Link
-                  href={primaryHref}
-                  className={`mt-6 inline-flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition ${
-                    p.popular
-                      ? "bg-gradient-to-r from-vx-primary to-vx-accent text-white hover:opacity-90"
-                      : "border border-vx-border bg-white/[0.03] text-white hover:border-vx-primary/50"
-                  }`}
-                >
-                  Get Started
-                </Link>
-              </div>
-            ))}
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-vx-primary">{content.plansEyebrow}</p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-tight">
+              {content.plansTitle}
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-vx-mutedfg sm:text-base">{content.plansSubtitle}</p>
           </div>
 
-          <div className="mt-8 space-y-1 text-center text-xs text-vx-mutedfg">
-            <p>All plans include instant withdrawals and 24/7 live support. Your investment is managed by our Xchain AI for optimal returns.</p>
-            <p>Referral Program: Earn 10% commission on all referral investments across all plans.</p>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {featured.map((p, i) => {
+              const minLevel = levelBySlug.get(p.feature_slug) ?? 0;
+              const sectorName = featureName(p.feature_slug);
+              return (
+                <div
+                  key={p.id}
+                  className={`relative flex flex-col rounded-2xl border ${
+                    i === 1 ? "border-vx-primary/60 shadow-[0_0_60px_-18px_rgba(168,85,247,0.65)]" : "border-vx-border"
+                  } bg-gradient-to-b ${i === 1 ? "from-vx-primary/25 via-vx-primary/5" : "from-vx-primary/10 via-transparent"} to-[#12121c] p-6`}
+                >
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-vx-border bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-vx-mutedfg">
+                    <Layers className="h-3 w-3 text-vx-primary" /> {sectorName}
+                  </span>
+                  <h3 className="mt-4 text-lg font-bold text-white">{p.name}</h3>
+                  <p className="mt-1 font-mono text-sm text-vx-mutedfg">{planAmountLabel(p)}</p>
+
+                  <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/25 p-4 text-center">
+                    <p className="text-[10px] uppercase tracking-widest text-vx-mutedfg">Daily Return</p>
+                    <p className="mt-1 bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text font-mono text-3xl font-bold text-transparent">
+                      {p.daily_min === p.daily_max ? `${p.daily_min}%` : `${p.daily_min}–${p.daily_max}%`}
+                    </p>
+                  </div>
+
+                  <dl className="mt-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <dt className="text-vx-mutedfg">Duration</dt>
+                      <dd className="font-semibold text-white">{p.duration} days</dd>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <dt className="text-vx-mutedfg">Payouts</dt>
+                      <dd className="font-semibold text-white">{payoutFrequencyLabel(p.payout_frequency)}</dd>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <dt className="text-vx-mutedfg">Required level</dt>
+                      <dd className="font-semibold text-vx-accent">{minLevel > 0 ? `Level ${minLevel}` : "Open to all"}</dd>
+                    </div>
+                  </dl>
+
+                  <ul className="mt-5 space-y-2 border-t border-white/[0.06] pt-4 text-xs text-slate-300">
+                    {["Capital returned at cycle end", "Scheduled automatic payouts", "24/7 live support"].map((f) => (
+                      <li key={f} className="flex items-center gap-2">
+                        <Check className="h-3.5 w-3.5 shrink-0 text-vx-primary" /> {f}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <Link
+                    href={user ? `/app/plans?plan=${p.id}` : "/register"}
+                    className={`mt-6 inline-flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition ${
+                      i === 1
+                        ? "bg-gradient-to-r from-vx-primary to-vx-accent text-white hover:opacity-90"
+                        : "border border-vx-border bg-white/[0.03] text-white hover:border-vx-primary/50"
+                    }`}
+                  >
+                    Get Started
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+
+          {featured.length === 0 && (
+            <p className="mt-10 text-center text-sm text-vx-mutedfg">Plans are being configured. Please check back shortly.</p>
+          )}
+
+          <div className="mt-9 flex flex-col items-center gap-4">
+            <Link
+              href="/plans"
+              className="inline-flex h-12 items-center gap-2 rounded-lg border border-vx-primary/45 bg-vx-primary/10 px-7 text-sm font-semibold text-white transition hover:bg-vx-primary/20"
+            >
+              Explore More Plans <ArrowRight className="h-4 w-4" />
+            </Link>
+            <p className="max-w-2xl text-center text-xs leading-relaxed text-vx-mutedfg">{content.plansFootnote}</p>
           </div>
         </div>
       </section>
@@ -554,20 +568,20 @@ export default async function HomePage() {
       {/* Why choose */}
       <section className="px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            title="Why Choose VornexChain?"
-            subtitle="Built for professional traders, designed for everyone. Experience the future of decentralized finance."
-          />
+          <SectionHeading title={content.whyTitle} subtitle={content.whySubtitle} />
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {WHY_CHOOSE.map((w) => (
-              <div key={w.title} className="rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:border-vx-primary/40">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-vx-primary/15 text-vx-primary">
-                  <w.icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 text-base font-bold text-white">{w.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-vx-mutedfg">{w.body}</p>
-              </div>
-            ))}
+            {content.whyChoose.map((w, i) => {
+              const Icon = WHY_ICONS[i % WHY_ICONS.length];
+              return (
+                <div key={`${w.title}-${i}`} className="rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:border-vx-primary/40">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-vx-primary/15 text-vx-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 text-base font-bold text-white">{w.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-vx-mutedfg">{w.body}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -589,9 +603,29 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <Footer />
-      <CookieBanner />
+      {/* Closing CTA */}
+      <section className="px-4 pb-20 sm:px-6 sm:pb-24">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-vx-primary/25 bg-gradient-to-r from-vx-primary/20 via-[#12121c] to-vx-accent/15 p-8 text-center sm:p-12">
+          <Sparkles className="mx-auto h-7 w-7 text-vx-accent" />
+          <h2 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">{content.ctaTitle}</h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-vx-mutedfg">{content.ctaBody}</p>
+          <Link
+            href={primaryHref}
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-7 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            {content.ctaButton} <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
 
+      <SiteExtras />
+      <Footer
+        companyName={config?.companyName}
+        logo={config?.logo}
+        description={config?.description}
+        socials={config?.socials}
+        email={config?.email}
+      />
     </div>
   );
 }

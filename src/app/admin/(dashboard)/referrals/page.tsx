@@ -147,7 +147,7 @@ export default async function AdminReferralsPage({
           />
           <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[11px] leading-relaxed text-slate-400">
             First-deposit commission is configured in <a className="text-brand-bright hover:underline" href="/admin/settings">Fees &amp; Limits</a>.
-            Loyalty bonuses are paid once per level when a user unlocks it via referrals, plan activation, AI portfolio activation or completed missions.
+            Loyalty bonuses are paid once per level when a user unlocks it via referrals, plan activation, SpotGride Bot activation or completed missions.
           </p>
         </section>
       </div>

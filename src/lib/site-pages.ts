@@ -14,7 +14,7 @@ export const SITE_PAGES: SitePage[] = [
     eyebrow: "Company",
     title: "About VornexChain",
     intro:
-      "VornexChain is an all-in-one financial ecosystem that combines autonomous AI portfolio management with direct access to global markets — stocks, ETFs, bonds, commodities, crypto, forex, futures and margin trading — from a single account.",
+      "VornexChain is an all-in-one financial ecosystem that combines autonomous SpotGride Bot management with direct access to global markets — stocks, ETFs, bonds, commodities, crypto, forex, futures and margin trading — from a single account.",
     sections: [
       {
         heading: "Our mission",
@@ -27,7 +27,7 @@ export const SITE_PAGES: SitePage[] = [
         heading: "What we offer",
         body: ["One balance and one login cover the entire platform:"],
         bullets: [
-          "AI portfolios with defined cycles and daily profit accrual",
+          "SpotGride Bots with defined cycles and daily profit accrual",
           "A multi-asset trading terminal with isolated margin",
           "Internal transfers, referral rewards and bonus campaigns",
           "Human-reviewed deposits and payouts with full ledger history",
@@ -220,7 +220,7 @@ export const SITE_PAGES: SitePage[] = [
       {
         heading: "Automated strategies",
         body: [
-          "AI portfolios and automated strategies apply predefined rules but cannot eliminate risk or guarantee profit. Targets and historical performance are not promises of future results.",
+          "SpotGride Bots and automated strategies apply predefined rules but cannot eliminate risk or guarantee profit. Targets and historical performance are not promises of future results.",
         ],
       },
       {

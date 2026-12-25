@@ -3,6 +3,7 @@ import { Search, Users } from "lucide-react";
 import { sql } from "@/lib/db";
 import { money, shortDate } from "@/lib/format";
 import { AdminUserActions } from "@/components/admin/AdminUserActions";
+import { CreateUserButton, UserProfileButton } from "@/components/admin/UserProfileModal";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata = { title: "Admin · Users" };
@@ -14,6 +15,7 @@ type Row = {
   username: string;
   email: string;
   role: string;
+  admin_role: string;
   balance: number;
   kyc_status: string;
   status: string;
@@ -31,7 +33,7 @@ export default async function AdminUsersPage({
   const users = term
     ? (
         await sql<Row>(
-          `SELECT id, name, username, email, role, balance::float8 AS balance, kyc_status, status, created_at
+          `SELECT id, name, username, email, role, admin_role, balance::float8 AS balance, kyc_status, status, created_at
            FROM users WHERE lower(name) LIKE $1 OR lower(email) LIKE $1 OR lower(username) LIKE $1
            ORDER BY created_at DESC LIMIT 100`,
           [`%${term}%`],
@@ -39,7 +41,7 @@ export default async function AdminUsersPage({
       ).rows
     : (
         await sql<Row>(
-          `SELECT id, name, username, email, role, balance::float8 AS balance, kyc_status, status, created_at
+          `SELECT id, name, username, email, role, admin_role, balance::float8 AS balance, kyc_status, status, created_at
            FROM users ORDER BY created_at DESC LIMIT 100`,
         )
       ).rows;
@@ -54,9 +56,12 @@ export default async function AdminUsersPage({
             Adjust balances, verify KYC, suspend accounts or send direct notifications. Every action notifies the user.
           </p>
         </div>
-        <Link href="/admin/notifications" className="btn-primary shrink-0 px-4 py-2.5 text-xs">
-          Send broadcast
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <CreateUserButton />
+          <Link href="/admin/notifications" className="btn-ghost shrink-0 px-4 py-2.5 text-xs">
+            Send broadcast
+          </Link>
+        </div>
       </div>
 
       <form className="relative max-w-md" method="get">
@@ -90,7 +95,7 @@ export default async function AdminUsersPage({
                   </td>
                   <td className="px-4 py-3.5">
                     <span className={`badge ${u.role === "admin" ? "border-neon-amber/30 bg-neon-amber/10 text-neon-amber" : "border-white/10 bg-white/5 text-slate-300"}`}>
-                      {u.role}
+                      {u.role === "admin" && u.admin_role ? `admin · ${u.admin_role}` : u.role}
                     </span>
                   </td>
                   <td className="px-4 py-3.5 text-right font-mono text-xs font-semibold text-neon-lime num">{money(u.balance)}</td>
@@ -106,7 +111,10 @@ export default async function AdminUsersPage({
                   </td>
                   <td className="px-4 py-3.5 font-mono text-[11px] text-slate-500">{shortDate(u.created_at)}</td>
                   <td className="px-4 py-3.5">
-                    <AdminUserActions user={u} isSelf={u.id === admin.id} />
+                    <div className="flex flex-col items-end gap-2">
+                      <UserProfileButton userId={u.id} name={u.name} />
+                      <AdminUserActions user={u} isSelf={u.id === admin.id} />
+                    </div>
                   </td>
                 </tr>
               ))}

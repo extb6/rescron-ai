@@ -8,21 +8,25 @@ export function Logo({
   href = "/",
   size = "md",
   className = "",
+  src = "/images/logo.png",
+  name = "VornexChain",
 }: {
   href?: string;
   compact?: boolean;
   size?: Size;
   className?: string;
+  src?: string;
+  name?: string;
 }) {
   return (
     <Link
       href={href}
-      aria-label="VornexChain home"
+      aria-label={`${name} home`}
       className={`group inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-vx-primary/60 ${className}`}
     >
       <img
-        src="/images/logo.png"
-        alt="VornexChain"
+        src={src}
+        alt={name}
         style={{ height: height[size] }}
         className="w-auto transition-transform duration-300 group-hover:scale-[1.03]"
       />

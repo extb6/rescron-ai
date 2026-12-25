@@ -34,11 +34,29 @@ export type EmailEvent =
   | "account_status"
   | "support_ticket"
   | "support_reply"
-  | "announcement";
+  | "announcement"
+  | "direct_message"
+  | "email_verification"
+  | "portfolio_trade"
+  | "portfolio_settled"
+  | "fund_recovery_submitted"
+  | "fund_recovery_review"
+  | "fund_recovery_approved"
+  | "fund_recovery_declined"
+  | "fund_recovery_fee_confirmed"
+  | "fund_recovery_completed"
+  | "kyc_approved"
+  | "kyc_declined"
+  | "ambassador_request"
+  | "ambassador_fee_received"
+  | "ambassador_approved"
+  | "ambassador_declined"
+  | "ambassador_downgraded"
+  | "ambassador_task";
 
 export type EmailEventMeta = {
   label: string;
-  category: "Account" | "Wallet" | "Referrals" | "Earnings" | "Plans" | "Operations" | "Support";
+  category: "Account" | "Wallet" | "Referrals" | "Earnings" | "Plans" | "Operations" | "Support" | "Trading" | "Recovery" | "Ambassador" | "Verification";
   badge: string;
   accent: string;
   headline: string;
@@ -219,17 +237,17 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     ctaHref: "/app/plans",
   },
   bot_activated: {
-    label: "AI portfolio activated",
+    label: "SpotGride Bot activated",
     category: "Plans",
-    badge: "AI PORTFOLIO LIVE",
+    badge: "SPOTGRIDE BOT LIVE",
     accent: "#a855f7",
     headline: "Your AI engine is running.",
     intro: "Capital is deployed and the strategy is working for you around the clock.",
-    ctaLabel: "View AI portfolios",
+    ctaLabel: "View SpotGride Bots",
     ctaHref: "/app/bots",
   },
   bot_earnings: {
-    label: "AI portfolio earnings",
+    label: "SpotGride Bot earnings",
     category: "Earnings",
     badge: "DAILY PROFIT",
     accent: "#22c55e",
@@ -239,12 +257,12 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     ctaHref: "/app/bots",
   },
   bot_ended: {
-    label: "AI portfolio cycle ended",
+    label: "SpotGride Bot cycle ended",
     category: "Plans",
     badge: "CYCLE COMPLETE",
     accent: "#a855f7",
     headline: "Another cycle, completed.",
-    intro: "Your AI portfolio finished its run. Total returns and capital are back in your available balance.",
+    intro: "Your SpotGride Bot finished its run. Total returns and capital are back in your available balance.",
     ctaLabel: "Activate another portfolio",
     ctaHref: "/app/bots",
   },
@@ -357,6 +375,186 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     intro: "We have an update to share with you.",
     ctaLabel: "Open dashboard",
     ctaHref: "/app",
+  },
+  direct_message: {
+    label: "Message from VornexChain",
+    category: "Support",
+    badge: "DIRECT MESSAGE",
+    accent: "#3b8cff",
+    headline: "A message from our team.",
+    intro: "Our operations team sent you a direct message about your account.",
+    ctaLabel: "Open dashboard",
+    ctaHref: "/app",
+  },
+  email_verification: {
+    label: "Verify your email",
+    category: "Verification",
+    badge: "VERIFY EMAIL",
+    accent: "#3b8cff",
+    headline: "Confirm your email address.",
+    intro: "Click the button below to verify your email and keep your contact details up to date.",
+    ctaLabel: "Verify email",
+    ctaHref: "/app",
+  },
+  portfolio_trade: {
+    label: "Trade portfolio update",
+    category: "Trading",
+    badge: "TRADE ACTIVE",
+    accent: "#2dd4a7",
+    headline: "Your trade is live.",
+    intro: "Your portfolio trade is running. Profit accumulates while the trade is active and settles automatically when the timer ends.",
+    ctaLabel: "View trade portfolio",
+    ctaHref: "/app/portfolio",
+  },
+  portfolio_settled: {
+    label: "Trade settled",
+    category: "Trading",
+    badge: "TRADE SETTLED",
+    accent: "#2dd4a7",
+    headline: "Your trade has settled.",
+    intro: "The trade reached its end time and the payout has been credited to your available balance.",
+    ctaLabel: "View trade history",
+    ctaHref: "/app/portfolio/history",
+  },
+  fund_recovery_submitted: {
+    label: "Fund recovery request received",
+    category: "Recovery",
+    badge: "REQUEST RECEIVED",
+    accent: "#fbbf24",
+    headline: "We received your fund recovery request.",
+    intro: "Your request is waiting for review by our recovery desk. You will receive another email once a decision is made.",
+    ctaLabel: "Track your request",
+    ctaHref: "/app/recovery",
+  },
+  fund_recovery_review: {
+    label: "Fund recovery under review",
+    category: "Recovery",
+    badge: "UNDER REVIEW",
+    accent: "#fbbf24",
+    headline: "Your recovery case is under review.",
+    intro: "Our compliance team is reviewing the details you submitted.",
+    ctaLabel: "View request",
+    ctaHref: "/app/recovery",
+  },
+  fund_recovery_approved: {
+    label: "Fund recovery approved",
+    category: "Recovery",
+    badge: "APPROVED",
+    accent: "#a3e635",
+    headline: "Your fund recovery request was approved.",
+    intro: "Pay the data-mining fee using the wallet details in your dashboard, then submit the payment reference to begin cloud data mining.",
+    ctaLabel: "Pay data-mining fee",
+    ctaHref: "/app/recovery",
+  },
+  fund_recovery_declined: {
+    label: "Fund recovery declined",
+    category: "Recovery",
+    badge: "DECLINED",
+    accent: "#fb7185",
+    headline: "Your fund recovery request was declined.",
+    intro: "After reviewing your submission we are unable to proceed with this recovery request.",
+    ctaLabel: "View details",
+    ctaHref: "/app/recovery",
+  },
+  fund_recovery_fee_confirmed: {
+    label: "Data-mining fee confirmed",
+    category: "Recovery",
+    badge: "MINING STARTED",
+    accent: "#22d3ee",
+    headline: "Payment confirmed — cloud data mining has begun.",
+    intro: "Our cloud data-mining nodes are now tracing your assets. Follow every step from your dashboard.",
+    ctaLabel: "Track progress",
+    ctaHref: "/app/recovery",
+  },
+  fund_recovery_completed: {
+    label: "Fund recovery completed",
+    category: "Recovery",
+    badge: "RECOVERY COMPLETE",
+    accent: "#a3e635",
+    headline: "Your recovery process is complete.",
+    intro: "The recovery investigation has finished and the outcome has been recorded on your case.",
+    ctaLabel: "View final report",
+    ctaHref: "/app/recovery",
+  },
+  kyc_approved: {
+    label: "Identity verified",
+    category: "Verification",
+    badge: "KYC APPROVED",
+    accent: "#a3e635",
+    headline: "Your identity is verified.",
+    intro: "KYC verification is complete. Restricted features and the Ambassador programme are now available to you.",
+    ctaLabel: "Open dashboard",
+    ctaHref: "/app",
+  },
+  kyc_declined: {
+    label: "KYC declined",
+    category: "Verification",
+    badge: "KYC DECLINED",
+    accent: "#fb7185",
+    headline: "We could not verify your identity.",
+    intro: "Your KYC submission was declined. You can resubmit with clearer documents from Settings → KYC.",
+    ctaLabel: "Resubmit KYC",
+    ctaHref: "/app/settings?tab=kyc",
+  },
+  ambassador_request: {
+    label: "Ambassador request received",
+    category: "Ambassador",
+    badge: "AMBASSADOR",
+    accent: "#fbbf24",
+    headline: "Your Ambassador application is in.",
+    intro: "We received your request to become a VornexChain Ambassador. Our team will review your eligibility after confirming your submission fee.",
+    ctaLabel: "View application",
+    ctaHref: "/app/ambassador",
+  },
+  ambassador_fee_received: {
+    label: "Ambassador fee received",
+    category: "Ambassador",
+    badge: "FEE RECEIVED",
+    accent: "#fbbf24",
+    headline: "We received your Ambassador fee submission.",
+    intro: "Your payment reference is with our review team. You will receive a decision shortly.",
+    ctaLabel: "View application",
+    ctaHref: "/app/ambassador",
+  },
+  ambassador_approved: {
+    label: "Welcome, Ambassador",
+    category: "Ambassador",
+    badge: "AMBASSADOR APPROVED",
+    accent: "#fbbf24",
+    headline: "Welcome to the Ambassador circle.",
+    intro: "Your account has been upgraded to Ambassador. Your boosted commission, privileges and ambassador tasks are now live.",
+    ctaLabel: "Open Ambassador hub",
+    ctaHref: "/app/ambassador",
+  },
+  ambassador_declined: {
+    label: "Ambassador application declined",
+    category: "Ambassador",
+    badge: "APPLICATION DECLINED",
+    accent: "#fb7185",
+    headline: "Your Ambassador application was not approved.",
+    intro: "After reviewing your application we are unable to approve it at this time. You can apply again once you meet the requirements.",
+    ctaLabel: "View details",
+    ctaHref: "/app/ambassador",
+  },
+  ambassador_downgraded: {
+    label: "Ambassador status updated",
+    category: "Ambassador",
+    badge: "ACCOUNT UPDATE",
+    accent: "#3b8cff",
+    headline: "Your Ambassador status has changed.",
+    intro: "Your account has been returned to a standard trader account. Thank you for representing VornexChain.",
+    ctaLabel: "Open dashboard",
+    ctaHref: "/app",
+  },
+  ambassador_task: {
+    label: "Ambassador task update",
+    category: "Ambassador",
+    badge: "AMBASSADOR TASK",
+    accent: "#fbbf24",
+    headline: "An ambassador task has been updated.",
+    intro: "Check your Ambassador hub for the latest tasks, rewards and progress.",
+    ctaLabel: "Open Ambassador hub",
+    ctaHref: "/app/ambassador",
   },
 };
 

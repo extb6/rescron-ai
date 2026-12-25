@@ -2,6 +2,7 @@ import { Pool, type QueryResult, type QueryResultRow } from "pg";
 import { INSTRUMENTS } from "./instruments";
 import { DEPOSIT_METHODS } from "./market";
 import { FEATURES } from "./features";
+import { TRADE_SECTORS } from "./sectors";
 
 type GlobalDb = {
   pool?: Pool;
@@ -85,6 +86,105 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   address_BTC: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
   address_ETH: "0x8Ba1f109551bD432803012645Ac136ddd64DBA72",
   address_USDC_ERC20: "0x8Ba1f109551bD432803012645Ac136ddd64DBA72",
+
+  // Company / general settings
+  company_name: "VornexChain",
+  company_title: "VornexChain - All-in-One Financial Ecosystem",
+  company_home_url: "https://vornexchain.pro",
+  company_timezone: "UTC",
+  company_location: "London, United Kingdom",
+  company_currency: "USD",
+  company_logo: "/images/logo.png",
+  company_favicon: "/icon.png",
+  company_description:
+    "Trade Stocks, Forex, and Crypto Futures with up to 100x leverage on our institutional matching engine.",
+  company_video_url: "https://www.youtube.com/watch?v=pp6S1eZaO6A",
+  company_email: "support@vornexchain.pro",
+  company_phone: "+1 (555) 010-2040",
+  company_address: "1 Canada Square, Canary Wharf, London",
+  company_registration: "Company No. 14892031",
+  social_facebook: "",
+  social_twitter: "",
+  social_instagram: "",
+  social_linkedin: "",
+  social_youtube: "",
+  social_telegram: "",
+  social_whatsapp: "",
+  social_discord: "",
+  maintenance_message: "We are upgrading the platform and will be back shortly. Thank you for your patience.",
+  maintenance_eta: "",
+  cookies_enabled: "true",
+  cookie_title: "Cookie Policy",
+  cookie_message:
+    "We use cookies and similar technologies to enhance your browsing experience, analyze site traffic, and personalize content. By clicking Accept All, you consent to our use of cookies.",
+  cookie_accept_label: "Accept All",
+  cookie_decline_label: "Decline",
+  cookie_policy_url: "/privacy-policy",
+  preloader_enabled: "true",
+  homepage_content: "",
+  languages_enabled: "true",
+  disabled_languages: "",
+
+  // KYC gating
+  kyc_gate_enabled: "false",
+  kyc_required_plans: "false",
+  kyc_required_bots: "false",
+  kyc_required_trading: "false",
+  kyc_required_portfolio: "false",
+  kyc_required_withdrawals: "false",
+  kyc_required_transfers: "false",
+  kyc_required_deposits: "false",
+  kyc_required_ambassador: "true",
+  kyc_required_recovery: "false",
+  kyc_instructions:
+    "Submit a government-issued photo ID and a selfie. Verification usually completes within one business day.",
+
+  // Fund recovery
+  recovery_enabled: "true",
+  recovery_fee_type: "fixed",
+  recovery_fee_amount: "50",
+  recovery_fee_pct: "10",
+  recovery_wallet: "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE",
+  recovery_wallet_network: "USDT TRC20",
+  recovery_intro:
+    "Lost funds to a pyramid scheme, fake broker or an unauthorised transaction? Submit a fund recovery request and our cloud data-mining team will trace the movement of your assets.",
+  recovery_terms:
+    "Fund recovery is a tracing and investigation service. A data-mining fee is required before the investigation begins. Recovery is not guaranteed and depends on the traceability of the assets. Internal cases are reviewed within 3 working days and external cases within 5 working days.",
+  recovery_internal_days: "3",
+  recovery_external_days: "5",
+
+  // Ambassador programme
+  ambassador_enabled: "true",
+  ambassador_fee: "99",
+  ambassador_wallet: "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE",
+  ambassador_network: "USDT TRC20",
+  ambassador_terms:
+    "Ambassadors represent VornexChain in their community. Approved ambassadors receive a boosted referral commission, exclusive privileges and early access to new products. The submission fee is non-refundable once review begins.",
+  ambassador_requirements:
+    "Verified KYC, an active account in good standing and a genuine audience or community. The review team checks eligibility after your submission fee is confirmed.",
+  ambassador_privileges: "",
+  ambassador_commission_pct: "15",
+  ambassador_min_level: "1",
+
+  // Trade portfolio (Forex / Margin / Futures)
+  portfolio_fee_pct: "2",
+  portfolio_min_stake: "50",
+  portfolio_max_stake: "50000",
+  portfolio_forex_enabled: "true",
+  portfolio_margin_enabled: "true",
+  portfolio_futures_enabled: "true",
+  portfolio_forex_min: "100",
+  portfolio_margin_min: "100",
+  portfolio_futures_min: "250",
+  portfolio_forex_leverage: "30",
+  portfolio_margin_leverage: "20",
+  portfolio_futures_leverage: "20",
+  portfolio_durations: "5,15,30,60,120,1440,4320,10080",
+
+  // Telegram channel
+  telegram_enabled: "false",
+  telegram_bot_token: "",
+  telegram_channel_id: "",
 };
 
 const FEATURED = new Set(["BTC/USD", "NVDA", "SPY", "XAU/USD", "EUR/USD", "ES=F", "TLT"]);
@@ -144,8 +244,6 @@ async function initSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id, created_at DESC);
-      -- Only one administrator account can ever exist; the one-time setup relies on this.
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_single_admin ON users ((role)) WHERE role = 'admin';
 
       CREATE TABLE IF NOT EXISTS bots (
         id SERIAL PRIMARY KEY,
@@ -449,6 +547,143 @@ async function initSchema(): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_plan_activations_user ON plan_activations(user_id, status);
       CREATE INDEX IF NOT EXISTS idx_transfers_sender ON transfers(sender_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_email_logs_created ON email_logs(created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS kyc_submissions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        full_name TEXT NOT NULL,
+        country TEXT NOT NULL,
+        document_type TEXT NOT NULL,
+        document_number TEXT NOT NULL DEFAULT '',
+        document_url TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        reason TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        reviewed_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_kyc_submissions_user ON kyc_submissions(user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_kyc_submissions_status ON kyc_submissions(status, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS blog_posts (
+        id SERIAL PRIMARY KEY,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        excerpt TEXT NOT NULL DEFAULT '',
+        content TEXT NOT NULL DEFAULT '',
+        cover_image TEXT NOT NULL DEFAULT '',
+        author TEXT NOT NULL DEFAULT 'VornexChain Desk',
+        status TEXT NOT NULL DEFAULT 'published',
+        published_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS faqs (
+        id SERIAL PRIMARY KEY,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'General',
+        sort INTEGER NOT NULL DEFAULT 0,
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        show_on_site BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS fund_recovery_requests (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        source TEXT NOT NULL DEFAULT 'external',
+        project_name TEXT NOT NULL DEFAULT '',
+        amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        loss_date TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        evidence TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending_review',
+        fee_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        payment_ref TEXT NOT NULL DEFAULT '',
+        admin_note TEXT NOT NULL DEFAULT '',
+        started_at TIMESTAMPTZ,
+        due_at TIMESTAMPTZ,
+        completed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_recovery_user ON fund_recovery_requests(user_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS trade_accounts (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        trade_type TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (user_id, trade_type)
+      );
+
+      CREATE TABLE IF NOT EXISTS portfolio_trades (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        trade_type TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        side TEXT NOT NULL DEFAULT 'long',
+        amount NUMERIC(16,2) NOT NULL,
+        duration_minutes INTEGER NOT NULL DEFAULT 5,
+        entry_price NUMERIC(24,8) NOT NULL DEFAULT 0,
+        target_pct NUMERIC(6,2) NOT NULL DEFAULT 3,
+        fee_pct NUMERIC(6,2) NOT NULL DEFAULT 2,
+        opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        ends_at TIMESTAMPTZ NOT NULL,
+        paused_at TIMESTAMPTZ,
+        paused_ms BIGINT NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        closed_at TIMESTAMPTZ,
+        exit_price NUMERIC(24,8),
+        profit NUMERIC(16,2) NOT NULL DEFAULT 0,
+        fee NUMERIC(16,2) NOT NULL DEFAULT 0,
+        payout NUMERIC(16,2) NOT NULL DEFAULT 0,
+        admin_note TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_portfolio_trades_user ON portfolio_trades(user_id, status, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_portfolio_trades_due ON portfolio_trades(status, ends_at);
+
+      CREATE TABLE IF NOT EXISTS sector_settings (
+        slug TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        tagline TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        min_level INTEGER NOT NULL DEFAULT 0,
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS ambassador_requests (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'pending_review',
+        fee_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        payment_ref TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        admin_note TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        reviewed_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_ambassador_requests_user ON ambassador_requests(user_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS ambassador_tasks (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        metric TEXT NOT NULL DEFAULT 'referrals',
+        target_value NUMERIC(16,2) NOT NULL DEFAULT 1,
+        reward TEXT NOT NULL DEFAULT '',
+        sort INTEGER NOT NULL DEFAULT 0,
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     // Forward-compatible column additions for existing deployments.
@@ -484,6 +719,23 @@ async function initSchema(): Promise<void> {
     await client.query("ALTER TABLE plan_activations ADD COLUMN IF NOT EXISTS pending_payout NUMERIC(16,2) NOT NULL DEFAULT 0");
     await client.query("ALTER TABLE plan_activations ADD COLUMN IF NOT EXISTS last_payout_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
     await client.query("ALTER TABLE referral_levels ADD COLUMN IF NOT EXISTS bonus_name TEXT NOT NULL DEFAULT ''");
+
+    // Multiple administrators with roles + extended user profile / contact fields.
+    await client.query("DROP INDEX IF EXISTS idx_single_admin");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_role TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS zangi TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verify_token TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS ambassador_status TEXT NOT NULL DEFAULT 'none'");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS ambassador_since TIMESTAMPTZ");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS trading_blocked BOOLEAN NOT NULL DEFAULT FALSE");
+    await client.query("UPDATE users SET admin_role = 'super_admin' WHERE role = 'admin' AND admin_role = ''");
+    await client.query("ALTER TABLE portfolio_trades ADD COLUMN IF NOT EXISTS paused_ms BIGINT NOT NULL DEFAULT 0");
+    await client.query("ALTER TABLE portfolio_trades ADD COLUMN IF NOT EXISTS admin_note TEXT NOT NULL DEFAULT ''");
     await client.query(
       `UPDATE referral_levels SET bonus_name = CASE level
          WHEN 1 THEN 'First Spark Bonus'
@@ -593,14 +845,14 @@ async function initSchema(): Promise<void> {
         { level: 2, title: "Put a Plan to Work", description: "Activate any feature plan.", task_type: "plan_count", target_value: 1, sort: 0 },
         { level: 2, title: "Triple Threat", description: "Open 3 market positions.", task_type: "trade_count", target_value: 3, sort: 1 },
         { level: 3, title: "Half-K Stack", description: "Fund $500 in completed deposits.", task_type: "deposit_total", target_value: 500, sort: 0 },
-        { level: 3, title: "Wake the Portfolio", description: "Activate an AI portfolio.", task_type: "bot_count", target_value: 1, sort: 1 },
+        { level: 3, title: "Wake the Portfolio", description: "Activate an SpotGride Bot.", task_type: "bot_count", target_value: 1, sort: 1 },
         { level: 3, title: "Market Reps", description: "Open 8 market positions.", task_type: "trade_count", target_value: 8, sort: 2 },
         { level: 4, title: "Two-K War Chest", description: "Fund $2,000 in completed deposits.", task_type: "deposit_total", target_value: 2000, sort: 0 },
         { level: 4, title: "Double Down", description: "Activate 2 feature plans.", task_type: "plan_count", target_value: 2, sort: 1 },
         { level: 4, title: "Squad Builder", description: "Invite 2 traders who join with your link.", task_type: "referral_count", target_value: 2, sort: 2 },
         { level: 5, title: "Ten-K Treasury", description: "Fund $10,000 in completed deposits.", task_type: "deposit_total", target_value: 10000, sort: 0 },
         { level: 5, title: "Veteran Trader", description: "Open 25 market positions.", task_type: "trade_count", target_value: 25, sort: 1 },
-        { level: 5, title: "Bot Fleet", description: "Activate 3 AI portfolios.", task_type: "bot_count", target_value: 3, sort: 2 },
+        { level: 5, title: "Bot Fleet", description: "Activate 3 SpotGride Bots.", task_type: "bot_count", target_value: 3, sort: 2 },
       ];
       for (const t of tasks) {
         await client.query(
@@ -615,7 +867,7 @@ async function initSchema(): Promise<void> {
     if (Number(ruleCount.rows[0].count) === 0) {
       const rules = [
         { name: "Welcome activation reward", feature_slug: "all", trigger_event: "plan_activation", reward_type: "fixed", amount: 10, percentage: 0, description: "Credited when you activate any feature plan." },
-        { name: "AI Portfolio launch reward", feature_slug: "ai-bots", trigger_event: "bot_activation", reward_type: "fixed", amount: 15, percentage: 0, description: "Credited on your first AI portfolio activation." },
+        { name: "SpotGride Bot launch reward", feature_slug: "ai-bots", trigger_event: "bot_activation", reward_type: "fixed", amount: 15, percentage: 0, description: "Credited on your first SpotGride Bot activation." },
         { name: "First deposit bonus", feature_slug: "all", trigger_event: "first_deposit", reward_type: "fixed", amount: 10, percentage: 0, description: "Credited after your first approved deposit." },
       ];
       for (const r of rules) {
@@ -656,6 +908,117 @@ async function initSchema(): Promise<void> {
             ],
           );
         }
+      }
+    }
+
+    // Trade sector registry + default sector plans for sectors that have none yet.
+    for (const sector of TRADE_SECTORS) {
+      await client.query(
+        `INSERT INTO sector_settings (slug, name, tagline, description, min_level, status)
+         VALUES ($1,$2,$3,$4,$5,TRUE) ON CONFLICT (slug) DO NOTHING`,
+        [sector.slug, sector.name, sector.tagline, sector.description, sector.minLevel],
+      );
+      const existing = await client.query<{ count: string }>(
+        "SELECT COUNT(*)::text AS count FROM plans WHERE feature_slug = $1",
+        [sector.slug],
+      );
+      if (Number(existing.rows[0].count) === 0) {
+        for (const plan of sector.plans) {
+          await client.query(
+            `INSERT INTO plans (feature_slug, name, tagline, description, amount_type, min_amount, max_amount, fixed_amount,
+                                duration, daily_min, daily_max, required_referral_level, unlock_level, payout_frequency, icon)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,0,$12,$13,'')`,
+            [
+              sector.slug,
+              `${sector.name} ${plan.suffix}`,
+              `${plan.suffix} allocation · ${sector.badge}${plan.recommended ? " · Recommended" : ""}`,
+              `Managed ${sector.name.toLowerCase()} allocation with returns credited on the ${plan.payout_frequency} schedule and full capital returned at cycle end.`,
+              plan.amount_type,
+              plan.min_amount,
+              plan.max_amount,
+              plan.fixed_amount,
+              plan.duration,
+              plan.daily_min,
+              plan.daily_max,
+              plan.unlock_level,
+              plan.payout_frequency,
+            ],
+          );
+        }
+      }
+    }
+
+    const faqCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM faqs");
+    if (Number(faqCount.rows[0].count) === 0) {
+      const faqs = [
+        { question: "How do I open an account and start trading?", category: "Getting started", answer: "Register with your name, username, email and password. Once signed in you can fund your balance, explore auto trading plans, or open live positions in the trading terminal." },
+        { question: "What is the difference between auto trading plans and the trading terminal?", category: "Plans", answer: "Auto trading plans are managed allocations that earn on a fixed schedule with capital returned at cycle end. The terminal lets you open, monitor and close your own long or short positions in real time." },
+        { question: "How are plan profits paid out?", category: "Plans", answer: "Each plan has a payout frequency — daily, weekly or monthly. Earnings accumulate and are credited automatically to your available balance on that schedule. Your original capital returns when the plan cycle completes." },
+        { question: "How do loyalty levels and plan access work?", category: "Loyalty", answer: "Loyalty levels are earned by activating plans, completing missions or growing your referral network. Some sectors and plans require a minimum level before they unlock — the required level is shown on every plan card." },
+        { question: "How do the Forex, Margin and Futures trade accounts work?", category: "Trade Portfolio", answer: "Activate a trade account for the type of trading you prefer in Trade Portfolio. Each terminal is tailored to its market: Forex uses currency pairs and lots, Margin uses multi-asset leverage, and Futures uses contracts. Trades run for the duration you select, earn profit while active, and settle automatically with the admin fee deducted." },
+        { question: "What is the trade fee on portfolio trades?", category: "Trade Portfolio", answer: "The fee is a percentage of your trade amount set by the platform and is shown on the order ticket before you confirm. It is deducted from the total payout when the trade ends." },
+        { question: "Why is KYC verification required?", category: "Verification", answer: "KYC protects your account and unlocks features such as higher limits and the Ambassador programme. Some features may be restricted until your identity is verified." },
+        { question: "How does the fund recovery request work?", category: "Fund Recovery", answer: "Submit details of your loss with dates and amounts. After review, you pay the data-mining fee shown in the instructions. Once confirmed, our cloud data-mining team traces the assets and you can follow every step from your dashboard." },
+        { question: "How do referrals and bonuses work?", category: "Referrals", answer: "Share your referral code. When someone joins with your code you earn referral commission, climb loyalty levels and unlock named loyalty bonuses. Bonuses can be transferred to your available balance." },
+        { question: "How do I withdraw my funds?", category: "Wallet", answer: "Open Withdrawals from your dashboard, choose a payout method, enter the amount and destination details, and submit. You can track the status and history in the same page." },
+        { question: "Is my account secure?", category: "Security", answer: "Sessions use signed HTTP-only cookies, passwords are hashed, and every sensitive change triggers a notification and email alert. Enable KYC and use a strong unique password for extra protection." },
+        { question: "How do I contact support?", category: "Support", answer: "Use the Help & Support page to open a ticket. Our team replies in your notifications and by email, and live chat is available on every page." },
+      ];
+      for (let i = 0; i < faqs.length; i += 1) {
+        const f = faqs[i];
+        await client.query(
+          "INSERT INTO faqs (question, answer, category, sort, status, show_on_site) VALUES ($1,$2,$3,$4,TRUE,$5)",
+          [f.question, f.answer, f.category, i, i < 4],
+        );
+      }
+    }
+
+    const postCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM blog_posts");
+    if (Number(postCount.rows[0].count) === 0) {
+      const posts = [
+        {
+          slug: "introducing-spotgride-bots",
+          title: "Introducing SpotGride Bots: managed strategies for every market",
+          excerpt: "Our managed portfolio engine is now called SpotGride Bots — same automated cycles, clearer name, more strategies.",
+          content: "SpotGride Bots are managed strategies that work for you around the clock. Each bot has its own return band, cycle length and minimum allocation, and its earnings are credited on schedule with your capital returned at the end of the cycle.\n\nExplore the SpotGride Bots page from your dashboard to compare strategies, check which loyalty level unlocks them, and activate in a few clicks.",
+          cover_image: "/brand/hero/hero-pro.jpg",
+        },
+        {
+          slug: "trade-portfolio-forex-margin-futures",
+          title: "Trade Portfolio: Forex, Margin and Futures terminals are live",
+          excerpt: "Activate a trade account, pick your duration and let the terminal manage the trade from entry to settlement.",
+          content: "Trade Portfolio gives you three dedicated terminals. Forex Trading focuses on major currency pairs with pip-level pricing. Margin Trading offers multi-asset leverage across stocks, crypto and commodities. Futures Trading lets you trade index, energy and metal contracts.\n\nEvery trade runs for a duration you choose — from 5 minutes to several days — and settles automatically, crediting your capital and profit with the platform fee deducted.",
+          cover_image: "/brand/hero/hero-global.jpg",
+        },
+        {
+          slug: "loyalty-levels-and-plan-unlocks",
+          title: "How loyalty levels unlock premium trade sectors",
+          excerpt: "Complete missions, activate plans or grow your network to unlock higher tiers across all nine trade sectors.",
+          content: "Loyalty levels reward activity. Every plan shows the level it unlocks, and some sectors such as Gaming & Esports, Arts & Collectibles and Business & Startups require level 1 or 2 before their plans become available.\n\nHead to Referrals to see your mission board, track your progress and claim named loyalty bonuses as each level opens.",
+          cover_image: "/brand/hero/hero-profit.jpg",
+        },
+      ];
+      for (const post of posts) {
+        await client.query(
+          "INSERT INTO blog_posts (slug, title, excerpt, content, cover_image, status, published_at) VALUES ($1,$2,$3,$4,$5,'published',NOW()) ON CONFLICT (slug) DO NOTHING",
+          [post.slug, post.title, post.excerpt, post.content, post.cover_image],
+        );
+      }
+    }
+
+    const taskCountAmb = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM ambassador_tasks");
+    if (Number(taskCountAmb.rows[0].count) === 0) {
+      const tasks = [
+        { title: "Bring 5 new traders", description: "Invite five people who complete registration with your link.", metric: "referrals", target_value: 5, reward: "+2% commission boost", sort: 0 },
+        { title: "Grow community activity", description: "Share three official posts in your community channels.", metric: "shares", target_value: 3, reward: "Priority support", sort: 1 },
+        { title: "Activate a growth plan", description: "Keep an active plan running for the month.", metric: "plans", target_value: 1, reward: "Early product access", sort: 2 },
+        { title: "Host one AMA or livestream", description: "Represent VornexChain in a live session with your audience.", metric: "events", target_value: 1, reward: "Featured ambassador", sort: 3 },
+      ];
+      for (const t of tasks) {
+        await client.query(
+          "INSERT INTO ambassador_tasks (title, description, metric, target_value, reward, sort) VALUES ($1,$2,$3,$4,$5,$6)",
+          [t.title, t.description, t.metric, t.target_value, t.reward, t.sort],
+        );
       }
     }
 

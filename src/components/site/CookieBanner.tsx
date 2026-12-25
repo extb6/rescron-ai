@@ -5,11 +5,29 @@ import { Cookie, X } from "lucide-react";
 
 const KEY = "vx_cookie_consent_v1";
 
-export function CookieBanner() {
+export function CookieBanner({
+  enabled = true,
+  title = "Cookie Policy",
+  message = "",
+  acceptLabel = "Accept All",
+  declineLabel = "Decline",
+  policyUrl = "/privacy-policy",
+}: {
+  enabled?: boolean;
+  title?: string;
+  message?: string;
+  acceptLabel?: string;
+  declineLabel?: string;
+  policyUrl?: string;
+}) {
   const [show, setShow] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setShow(false);
+      return;
+    }
     try {
       if (!window.localStorage.getItem(KEY)) {
         const t = setTimeout(() => setShow(true), 1400);
@@ -18,7 +36,7 @@ export function CookieBanner() {
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [enabled]);
 
   // Keep the Smartsupp launcher clear of the banner on small screens.
   useEffect(() => {
@@ -52,7 +70,7 @@ export function CookieBanner() {
     setShow(false);
   };
 
-  if (!show) return null;
+  if (!enabled || !show) return null;
 
   return (
     <div ref={panelRef} className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-2xl sm:inset-x-auto sm:left-1/2 sm:w-[640px] sm:-translate-x-1/2">
@@ -70,12 +88,12 @@ export function CookieBanner() {
             <Cookie className="h-6 w-6" />
           </span>
           <div className="pr-4">
-            <h3 className="text-base font-bold text-white">Cookie Policy</h3>
+            <h3 className="text-base font-bold text-white">{title}</h3>
             <p className="mt-2 text-[13px] leading-relaxed text-vx-mutedfg">
-              We use cookies and similar technologies to enhance your browsing experience, analyze site traffic, and
-              personalize content. By clicking &quot;Accept All&quot;, you consent to our use of cookies. Learn more in
-              our{" "}
-              <a href="/privacy-policy" className="text-vx-primary underline underline-offset-2">
+              {message ||
+                `We use cookies and similar technologies to enhance your browsing experience, analyze site traffic, and personalize content. By clicking "${acceptLabel}", you consent to our use of cookies.`}{" "}
+              Learn more in our{" "}
+              <a href={policyUrl} className="text-vx-primary underline underline-offset-2">
                 Privacy Policy
               </a>
               .
@@ -102,14 +120,14 @@ export function CookieBanner() {
               onClick={() => close("declined")}
               className="h-9 rounded-lg border border-vx-border px-4 text-xs font-semibold text-slate-200 transition hover:border-vx-primary/50"
             >
-              Decline
+              {declineLabel}
             </button>
             <button
               type="button"
               onClick={() => close("accepted")}
               className="h-9 rounded-lg bg-vx-primary px-4 text-xs font-semibold text-white transition hover:opacity-90"
             >
-              Accept All
+              {acceptLabel}
             </button>
           </div>
         </div>

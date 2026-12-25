@@ -42,14 +42,20 @@ export function ImageUpload({
       <span className="label">{label}</span>
       <input type="hidden" name={name} value={current} />
       <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-3">
-        <img
-          src={current}
-          alt="Plan icon preview"
-          className="h-12 w-12 shrink-0 rounded-xl border border-white/10 bg-ink-950 object-contain p-1"
-        />
+        {current ? (
+          <img
+            src={current}
+            alt="Upload preview"
+            className="h-12 w-12 shrink-0 rounded-xl border border-white/10 bg-ink-950 object-contain p-1"
+          />
+        ) : (
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-ink-950 text-slate-500">
+            <ImagePlus className="h-5 w-5" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-mono text-[10px] text-slate-400">
-            {current.startsWith("data:") ? "Custom uploaded image" : current}
+            {!current ? "No file uploaded" : current.startsWith("data:") ? "Custom uploaded image" : current}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
@@ -61,13 +67,15 @@ export function ImageUpload({
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
               {busy ? "Uploading…" : "Upload image"}
             </button>
-            <button
-              type="button"
-              onClick={() => setCurrent(fallback)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-400 transition hover:text-white"
-            >
-              <Trash2 className="h-3 w-3" /> Use default
-            </button>
+            {fallback && (
+              <button
+                type="button"
+                onClick={() => setCurrent(fallback)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-400 transition hover:text-white"
+              >
+                <Trash2 className="h-3 w-3" /> Use default
+              </button>
+            )}
           </div>
           {error && <p className="mt-1.5 text-[11px] text-neon-red">{error}</p>}
         </div>

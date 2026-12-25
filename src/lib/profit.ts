@@ -46,7 +46,7 @@ type AccrualNotice = {
 };
 
 /**
- * Accrues daily returns for one user's active AI portfolios and feature plans.
+ * Accrues daily returns for one user's active SpotGride Bots and feature plans.
  * - One payout per elapsed 24h window, between the plan's daily_min / daily_max.
  * - Returns are credited to the user's withdrawable balance.
  * - When a position reaches expires_at the capital is returned and it is marked completed.

@@ -4,11 +4,14 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { settleBonusRewards, syncReferralLevel } from "@/lib/bonuses";
 import { activatePlan } from "@/lib/plans";
+import { kycBlockMessage } from "@/lib/kyc";
 
 export type ActionState = { error?: string; success?: string };
 
 export async function activatePlanAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
+  const kycMsg = await kycBlockMessage(user, "plans");
+  if (kycMsg) return { error: kycMsg };
   const planId = Number(formData.get("plan_id"));
   const amount = Number(formData.get("amount"));
   const res = await activatePlan(user.id, planId, amount);

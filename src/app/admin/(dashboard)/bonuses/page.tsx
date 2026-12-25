@@ -37,7 +37,7 @@ export default async function AdminBonusesPage({
         <p className="eyebrow">Rewards engine</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Bonus setup</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-400">
-          Set up bonuses for every feature and AI portfolio. Rewards are credited to the user&apos;s bonus balance with a
+          Set up bonuses for every feature and SpotGride Bot. Rewards are credited to the user&apos;s bonus balance with a
           notification and branded email, and can be transferred to available balance anytime.
         </p>
       </div>

@@ -150,8 +150,8 @@ export const FEATURES: Feature[] = [
         icon: Gauge,
       },
       {
-        title: "AI portfolio option",
-        body: "Prefer to delegate? The Vornex AI bots trade a diversified crypto basket for you on a fixed cycle.",
+        title: "SpotGride Bot option",
+        body: "Prefer to delegate? The Vornex SpotGride Bots trade a diversified crypto basket for you on a fixed cycle.",
         icon: Sparkles,
       },
     ],

@@ -2,6 +2,7 @@ import { Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { FEATURES } from "@/lib/features";
+import { TRADE_SECTORS } from "@/lib/sectors";
 import { getReferralLevels } from "@/lib/bonuses";
 import { money } from "@/lib/format";
 import { PlanForm, type PlanValues } from "@/components/admin/PlanForm";
@@ -37,7 +38,11 @@ export default async function AdminPlansPage({
     ),
     getReferralLevels(),
   ]);
-  const features = FEATURES.map((f) => ({ slug: f.slug, name: f.name }));
+  const sectorSlugs = new Set(TRADE_SECTORS.map((s) => s.slug));
+  const features = [
+    ...TRADE_SECTORS.map((s) => ({ slug: s.slug, name: s.name })),
+    ...FEATURES.filter((f) => !sectorSlugs.has(f.slug)).map((f) => ({ slug: f.slug, name: f.name })),
+  ];
   const levelOptions = levels.map((l) => ({ level: l.level, name: l.name }));
   const editingPlan = plansRes.rows.find((p) => p.id === editId);
   const editingBot = botsRes.rows.find((b) => b.id === editId);
@@ -46,7 +51,7 @@ export default async function AdminPlansPage({
     <div className="space-y-6">
       <div className="dash-header relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6">
         <p className="eyebrow">Plan configuration</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Plans &amp; AI Bots</h1>
+        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Plans &amp; SpotGride Bots</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-400">
           Configure amounts, payout frequency (daily, weekly or monthly), the loyalty level a plan unlocks automatically and custom icons.
           Referral levels never lock plans — they are rewards users earn by activating plans or completing missions.
@@ -58,7 +63,7 @@ export default async function AdminPlansPage({
           Feature plans ({plansRes.rows.length})
         </a>
         <a href="/admin/plans?tab=bots" className={`rounded-xl border px-4 py-2 text-xs font-semibold transition ${activeTab === "bots" ? "border-brand/50 bg-brand/15 text-brand-bright" : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"}`}>
-          AI bots ({botsRes.rows.length})
+          SpotGride Bots ({botsRes.rows.length})
         </a>
       </div>
 
@@ -136,7 +141,7 @@ export default async function AdminPlansPage({
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
           <section className="neon-card min-w-0 overflow-hidden">
-            <h2 className="text-sm font-semibold text-white">AI portfolio plans</h2>
+            <h2 className="text-sm font-semibold text-white">SpotGride Bot plans</h2>
             <div className="mt-4 space-y-3">
               {botsRes.rows.map((b) => (
                 <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4">
@@ -163,7 +168,7 @@ export default async function AdminPlansPage({
 
           <section className="neon-card h-fit">
             <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold text-white">
-              <Plus className="h-4 w-4 text-brand-bright" /> {editingBot ? "Update AI bot" : "Create AI bot"}
+              <Plus className="h-4 w-4 text-brand-bright" /> {editingBot ? "Update SpotGride Bot" : "Create SpotGride Bot"}
             </h2>
             <BotForm
               key={editingBot?.id ?? "newbot"}

@@ -25,7 +25,7 @@ const FAQ = [
     a: "Choose any of the 40+ markets in the Trade terminal, select Long or Short, set leverage and margin, and review the notional, fee and liquidation price before submitting. Isolated margin means each position's risk is capped at its own margin.",
   },
   {
-    q: "When do AI portfolio profits accrue?",
+    q: "When do SpotGride Bot profits accrue?",
     a: "Each active bot pays out once every 24 hours between its listed daily min/max. When the cycle ends, your original capital is returned to your available balance. Every payout creates a notification and a transaction record.",
   },
   {

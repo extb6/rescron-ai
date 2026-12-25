@@ -7,6 +7,7 @@ import { accrueUser } from "@/lib/profit";
 import { notifyAdmins, notifyUser } from "@/lib/notify";
 import { getControls } from "@/lib/controls";
 import { syncReferralLevel } from "@/lib/bonuses";
+import { sendVerificationEmail } from "@/lib/email-verify";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -31,6 +32,11 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   const email = clean(formData.get("email")).toLowerCase();
   const password = clean(formData.get("password"));
   const referral = clean(formData.get("referral")).toUpperCase();
+  const phone = clean(formData.get("phone")).slice(0, 40);
+  const country = clean(formData.get("country")).slice(0, 80);
+  const whatsapp = clean(formData.get("whatsapp")).slice(0, 60);
+  const telegram = clean(formData.get("telegram")).slice(0, 80);
+  const zangi = clean(formData.get("zangi")).slice(0, 60);
 
   if (!name || !username || !email || !password) return { error: "All fields are required." };
   if (!/^[a-z0-9_]{3,20}$/.test(username)) return { error: "Username must be 3-20 characters (letters, numbers, underscore)." };
@@ -56,16 +62,17 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   }
 
   const inserted = await sql<{ id: number; role: string; email: string }>(
-    `INSERT INTO users (name, username, email, password_hash, referral_code, referred_by)
-     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, role, email`,
-    [name, username, email, hash, code, referredBy],
+    `INSERT INTO users (name, username, email, password_hash, referral_code, referred_by, phone, country, whatsapp, telegram, zangi)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id, role, email`,
+    [name, username, email, hash, code, referredBy, phone, country, whatsapp, telegram, zangi],
   );
   const user = inserted.rows[0];
   await createSession({ id: user.id, role: user.role, email: user.email });
+  await sendVerificationEmail({ id: user.id, name, email }).catch(() => {});
   await notifyUser(user.id, {
     kind: "account",
     title: "Welcome to VornexChain",
-    body: "Your account is ready. Explore 40+ markets, activate an AI portfolio or make your first deposit.",
+    body: "Your account is ready. Explore 40+ markets, activate an SpotGride Bot or make your first deposit.",
     link: "/app",
     email: {
       event: "welcome",

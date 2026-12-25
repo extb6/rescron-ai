@@ -206,7 +206,7 @@ export async function cancelWithdrawalAdminAction(formData: FormData): Promise<v
   revalidatePath("/admin/withdrawals");
 }
 
-/* ---------- AI bots (admin plans) ---------- */
+/* ---------- SpotGride Bots (admin plans) ---------- */
 
 export async function toggleBotAction(formData: FormData): Promise<void> {
   await requireAdmin();

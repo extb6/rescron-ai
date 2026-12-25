@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -24,13 +24,12 @@ import {
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
-import {
-  markAllNotificationsReadAction,
-  markNotificationReadAction,
-} from "@/app/actions/notifications";
+import { markAllNotificationsReadAction, markNotificationReadAction } from "@/app/actions/notifications";
 import type { AppNotification } from "@/lib/notify";
 import { money, timeAgo } from "@/lib/format";
 import { ADMIN_MOBILE_NAV, ADMIN_NAV, USER_MOBILE_NAV, USER_NAV, type NavEntry } from "./navConfig";
+import { ThemeSwitcher } from "@/components/site/ThemeSwitcher";
+import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 
 function isActive(pathname: string, href: string) {
   const clean = href.split("?")[0];
@@ -88,6 +87,8 @@ export function DashboardShell({
   initialNotifications,
   initialUnread,
   announcement = "",
+  logo,
+  companyName = "VornexChain",
 }: {
   mode: "user" | "admin";
   name: string;
@@ -100,13 +101,15 @@ export function DashboardShell({
   initialNotifications: AppNotification[];
   initialUnread: number;
   announcement?: string;
+  logo?: string;
+  companyName?: string;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const searchParams = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<AppNotification | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>(initialNotifications);
   const [unread, setUnread] = useState(initialUnread);
@@ -115,26 +118,31 @@ export function DashboardShell({
   const notifPanelRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const nav = mode === "admin" ? ADMIN_NAV : USER_NAV;
-  const mobileNav = mode === "admin" ? ADMIN_MOBILE_NAV : USER_MOBILE_NAV;
-  const homeHref = mode === "admin" ? "/admin" : "/app";
+  const isAdminMode = mode === "admin";
+  const nav = isAdminMode ? ADMIN_NAV : USER_NAV;
+  const mobileNav = isAdminMode ? ADMIN_MOBILE_NAV : USER_MOBILE_NAV;
+  const homeHref = isAdminMode ? "/admin" : "/app";
+  const brandLogo = logo || "/images/logo.png";
 
-  // Close popovers on route change
+  // Close popovers on route change and auto-open the active submenu group.
   useEffect(() => {
     setDrawerOpen(false);
     setNotifOpen(false);
     setProfileOpen(false);
+    const next: Record<string, boolean> = {};
+    for (const item of nav) {
+      if (!item.submenu) continue;
+      const clean = item.href.split("?")[0];
+      if (pathname === clean || pathname.startsWith(clean + "/")) next[item.href] = true;
+    }
+    if (Object.keys(next).length) setOpenGroups((prev) => ({ ...prev, ...next }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Close on outside click / Escape
   useEffect(() => {
     function onPointer(e: MouseEvent) {
       const target = e.target as Node;
-      if (
-        notifOpen &&
-        !bellRef.current?.contains(target) &&
-        !notifPanelRef.current?.contains(target)
-      ) {
+      if (notifOpen && !bellRef.current?.contains(target) && !notifPanelRef.current?.contains(target)) {
         setNotifOpen(false);
       }
       if (profileRef.current && !profileRef.current.contains(target)) setProfileOpen(false);
@@ -155,7 +163,6 @@ export function DashboardShell({
     };
   }, [notifOpen]);
 
-  // Live notification polling
   const refreshNotifications = useCallback(async () => {
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" });
@@ -169,9 +176,10 @@ export function DashboardShell({
   }, []);
 
   useEffect(() => {
+    if (!isAdminMode) return;
     const id = setInterval(refreshNotifications, 20_000);
     return () => clearInterval(id);
-  }, [refreshNotifications]);
+  }, [isAdminMode, refreshNotifications]);
 
   function openNotification(n: AppNotification) {
     setSelected(n);
@@ -189,39 +197,57 @@ export function DashboardShell({
     markAllNotificationsReadAction().catch(() => {});
   }
 
-  function renderNavItem(item: NavEntry, inDrawer = true) {
+  function subIsActive(href: string) {
+    const [clean, query] = href.split("?");
+    if (query) {
+      if (pathname !== clean) return false;
+      const tab = new URLSearchParams(query).get("tab");
+      const current = searchParams.get("tab") || "profile";
+      return current === tab;
+    }
+    return isActive(pathname, clean);
+  }
+
+  function renderNavItem(item: NavEntry) {
+    const clean = item.href.split("?")[0];
     const active = item.submenu
-      ? item.submenu.some((s) => isActive(pathname, s.href)) || pathname.startsWith("/app/settings")
+      ? pathname === clean || pathname.startsWith(clean + "/") || item.submenu.some((s) => subIsActive(s.href))
       : isActive(pathname, item.href);
+    const open = Boolean(openGroups[item.href]);
 
     if (item.submenu) {
       return (
         <div key={item.href}>
           <button
             type="button"
-            onClick={() => setSettingsOpen((v) => !v)}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
-              active ? "bg-white/[0.07] font-semibold text-white" : "text-slate-400 hover:bg-white/5 hover:text-white"
+            onClick={() => setOpenGroups((prev) => ({ ...prev, [item.href]: !prev[item.href] }))}
+            aria-expanded={open}
+            className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 ${
+              active
+                ? "bg-gradient-to-r from-brand/30 to-brand/[0.04] text-white shadow-[inset_0_0_0_1px_rgba(91,168,255,0.28)]"
+                : "text-slate-300 hover:translate-x-0.5 hover:bg-white/[0.07] hover:text-white"
             }`}
           >
-            <item.icon className={`h-4 w-4 ${active ? "text-brand-bright" : ""}`} />
-            <span className="flex-1 text-left">{item.label}</span>
-            <ChevronDown className={`h-4 w-4 transition-transform ${settingsOpen ? "rotate-180" : ""}`} />
+            <item.icon className={`h-[18px] w-[18px] shrink-0 transition ${active ? "text-brand-bright" : "text-slate-400 group-hover:text-brand-bright"}`} />
+            <span className="flex-1 text-left tracking-[-0.01em]">{item.label}</span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${open ? "rotate-180 text-brand-bright" : ""}`} />
           </button>
-          {inDrawer && settingsOpen && (
-            <div className="ml-4 mt-1 space-y-0.5 border-l border-white/10 pl-3">
+          {open && (
+            <div className="relative ml-5 mt-1 space-y-0.5 border-l border-white/10 pl-3">
               {item.submenu.map((sub) => {
-                const subActive = isActive(pathname, sub.href) || (pathname === "/app/settings" && sub.href.includes("profile"));
+                const subActive = subIsActive(sub.href);
                 return (
                   <Link
                     key={sub.href}
                     href={sub.href}
                     aria-current={subActive ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition ${
-                      subActive ? "bg-brand/15 font-semibold text-brand-bright" : "text-slate-400 hover:bg-white/5 hover:text-white"
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                      subActive
+                        ? "bg-brand/15 text-brand-bright shadow-[inset_0_0_0_1px_rgba(91,168,255,0.2)]"
+                        : "text-slate-400 hover:translate-x-0.5 hover:bg-white/[0.06] hover:text-white"
                     }`}
                   >
-                    <sub.icon className="h-3.5 w-3.5" />
+                    <sub.icon className={`h-3.5 w-3.5 shrink-0 ${subActive ? "text-brand-bright" : "text-slate-500"}`} />
                     {sub.label}
                   </Link>
                 );
@@ -237,48 +263,60 @@ export function DashboardShell({
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+        className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 ${
           active
-            ? "bg-gradient-to-r from-brand/25 to-brand/5 font-semibold text-white shadow-[inset_0_0_0_1px_rgba(91,168,255,0.25)]"
-            : "text-slate-400 hover:bg-white/5 hover:text-white"
+            ? "bg-gradient-to-r from-brand/30 to-brand/[0.04] text-white shadow-[inset_0_0_0_1px_rgba(91,168,255,0.28)]"
+            : "text-slate-300 hover:translate-x-0.5 hover:bg-white/[0.07] hover:text-white"
         }`}
       >
-        <item.icon className={`h-4 w-4 ${active ? "text-brand-bright" : ""}`} />
-        {item.label}
+        <item.icon className={`h-[18px] w-[18px] shrink-0 transition ${active ? "text-brand-bright" : "text-slate-400 group-hover:text-brand-bright"}`} />
+        <span className="tracking-[-0.01em]">{item.label}</span>
       </Link>
     );
   }
+
+  const profileItems = [
+    { href: homeHref, label: isAdminMode ? "Admin overview" : "Dashboard", icon: LayoutDashboard },
+    { href: "/app/settings?tab=profile", label: "Profile & settings", icon: UserRound },
+    { href: "/app/settings?tab=security", label: "Security", icon: ShieldCheck },
+    ...(isAdminMode ? [{ href: "/app/notifications", label: "Notifications", icon: Bell }] : []),
+    { href: "/app/help", label: "Help & support", icon: LifeBuoy },
+  ];
 
   return (
     <>
       {/* Sticky top navbar */}
       <header className="dash-shell-header sticky top-0 z-50 border-b border-white/[0.07] backdrop-blur-xl">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-          <Link href={homeHref} aria-label="VornexChain dashboard" className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
-            <img src="/brand/vornex-mark.png" alt="VornexChain" width={30} height={30} className="h-7 w-auto sm:h-8" />
+          <Link href={homeHref} aria-label={`${companyName} dashboard`} className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
+            <img src={brandLogo} alt={companyName} className="h-7 w-auto max-w-[150px] object-contain sm:h-8" />
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            {/* Notification bell */}
-            <div className="relative" ref={bellRef}>
-              <button
-                type="button"
-                aria-label="Notifications"
-                onClick={() => {
-                  setNotifOpen((v) => !v);
-                  setProfileOpen(false);
-                }}
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-brand/40 hover:text-white"
-              >
-                <Bell className="h-4 w-4" />
-                {unread > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_12px_rgba(59,140,255,0.8)]">
-                    {unread > 9 ? "9+" : unread}
-                  </span>
-                )}
-              </button>
+            <ThemeSwitcher />
+            {!isAdminMode && <LanguageSwitcher />}
 
-            </div>
+            {/* Notification bell (admin only) */}
+            {isAdminMode && (
+              <div className="relative" ref={bellRef}>
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    setProfileOpen(false);
+                  }}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-brand/40 hover:text-white"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unread > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_12px_rgba(59,140,255,0.8)]">
+                      {unread > 9 ? "9+" : unread}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Profile dropdown */}
             <div className="relative" ref={profileRef}>
@@ -314,13 +352,7 @@ export function DashboardShell({
                     )}
                   </div>
                   <div className="p-1.5">
-                    {[
-                      { href: homeHref, label: mode === "admin" ? "Admin overview" : "Dashboard", icon: LayoutDashboardIcon },
-                      { href: "/app/settings?tab=profile", label: "Profile & settings", icon: UserRound },
-                      { href: "/app/settings?tab=security", label: "Security", icon: ShieldCheck },
-                      { href: "/app/notifications", label: "Notifications", icon: Bell },
-                      { href: "/app/help", label: "Help & support", icon: LifeBuoy },
-                    ].map((item) => (
+                    {profileItems.map((item) => (
                       <Link
                         key={item.label + item.href}
                         href={item.href}
@@ -329,13 +361,12 @@ export function DashboardShell({
                         <item.icon className="h-3.5 w-3.5 text-slate-500" /> {item.label}
                       </Link>
                     ))}
-                    {role === "admin" && (
+                    {isAdminMode && role === "admin" && (
                       <Link
-                        href={mode === "admin" ? "/app" : "/admin"}
+                        href="/app"
                         className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-neon-amber transition hover:bg-neon-amber/10"
                       >
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        {mode === "admin" ? "User dashboard" : "Admin panel"}
+                        <ShieldCheck className="h-3.5 w-3.5" /> User dashboard
                       </Link>
                     )}
                     <Link
@@ -376,8 +407,8 @@ export function DashboardShell({
           </div>
         </div>
 
-        {/* Centered notification dropdown — always visible within the viewport */}
-        {notifOpen && (
+        {/* Centered notification dropdown — admin only */}
+        {isAdminMode && notifOpen && (
           <div
             ref={notifPanelRef}
             className="absolute left-1/2 top-full z-[70] mt-2 w-[380px] max-w-[calc(100vw-20px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-ink-900/95 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.95),0_0_40px_-16px_rgba(59,140,255,0.45)] backdrop-blur-xl"
@@ -386,9 +417,7 @@ export function DashboardShell({
             <div className="flex items-center justify-between border-b border-white/[0.07] bg-gradient-to-r from-brand/10 via-transparent to-transparent px-4 py-3">
               <div>
                 <p className="text-sm font-semibold text-white">Notifications</p>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                  {unread} unread
-                </p>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">{unread} unread</p>
               </div>
               <div className="flex items-center gap-1">
                 {unread > 0 && (
@@ -441,7 +470,7 @@ export function DashboardShell({
               )}
             </div>
             <Link
-              href={mode === "admin" ? "/admin/notifications" : "/app/notifications"}
+              href="/admin/notifications"
               onClick={() => setNotifOpen(false)}
               className="flex items-center justify-center gap-1.5 border-t border-white/[0.07] bg-white/[0.02] px-4 py-2.5 text-xs font-semibold text-brand-bright transition hover:bg-brand/10"
             >
@@ -471,13 +500,18 @@ export function DashboardShell({
             onClick={() => setDrawerOpen(false)}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[290px] max-w-[86vw] flex-col border-r border-white/10 bg-ink-950 shadow-panel">
-            <div className="flex h-14 items-center justify-between border-b border-white/[0.07] px-4">
+          <aside className="dash-sidebar absolute inset-y-0 left-0 flex w-[300px] max-w-[88vw] flex-col overflow-hidden border-r border-white/10 bg-ink-950 shadow-panel">
+            {/* Enhanced decorative background */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="absolute -left-20 -top-24 h-64 w-64 rounded-full bg-brand/25 blur-[90px]" />
+              <div className="absolute -right-24 top-1/3 h-56 w-56 rounded-full bg-neon-violet/20 blur-[90px]" />
+              <div className="absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-neon-cyan/10 blur-[100px]" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.045)_1px,transparent_0)] bg-[size:22px_22px] opacity-60" />
+            </div>
+
+            <div className="relative flex h-14 shrink-0 items-center justify-between border-b border-white/[0.07] px-4">
               <Link href={homeHref} className="inline-flex items-center gap-2.5">
-                <img src="/brand/vornex-mark.png" alt="" width={26} height={26} className="h-6 w-auto" />
-                <span className="text-[15px] font-semibold tracking-[-0.02em] text-white">
-                  Vornex<span className="text-brand-gradient">Chain</span>
-                </span>
+                <img src={brandLogo} alt={companyName} className="h-7 w-auto max-w-[160px] object-contain" />
               </Link>
               <button
                 type="button"
@@ -490,14 +524,14 @@ export function DashboardShell({
             </div>
 
             {/* Balance / quick summary card */}
-            <div className="mx-3 mt-3 rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/15 via-ink-900 to-ink-900 p-4">
+            <div className="relative mx-3 mt-3 rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/15 via-ink-900/90 to-ink-900/90 p-4 backdrop-blur">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                {mode === "admin" ? "Platform available balance" : "Available balance"}
+                {isAdminMode ? "Platform available balance" : "Available balance"}
               </p>
               <p className="mt-1 font-mono text-2xl font-bold text-white num">
-                {money(mode === "admin" ? platformBalance : balance)}
+                {money(isAdminMode ? platformBalance : balance)}
               </p>
-              {mode === "user" ? (
+              {!isAdminMode ? (
                 <div className="mt-3 flex gap-2">
                   <Link href="/app/deposits" className="btn-primary flex-1 px-2 py-1.5 text-[11px]">
                     Deposit
@@ -521,15 +555,15 @@ export function DashboardShell({
               </div>
             </div>
 
-            <nav className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
+            <nav className="relative mt-3 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
               {nav.map((item) => renderNavItem(item))}
             </nav>
 
-            <div className="border-t border-white/[0.07] p-3">
+            <div className="relative border-t border-white/[0.07] p-3">
               <form action={logoutAction}>
                 <button
                   type="submit"
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition hover:bg-neon-red/10 hover:text-neon-red"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 transition hover:bg-neon-red/10 hover:text-neon-red"
                 >
                   <LogOut className="h-4 w-4" /> Log out
                 </button>
@@ -583,11 +617,7 @@ export function DashboardShell({
               </span>
               <div className="flex items-center gap-2">
                 {selected.link && (
-                  <Link
-                    href={selected.link}
-                    onClick={() => setSelected(null)}
-                    className="btn-primary px-4 py-2 text-xs"
-                  >
+                  <Link href={selected.link} onClick={() => setSelected(null)} className="btn-primary px-4 py-2 text-xs">
                     Open page <ChevronRight className="h-3.5 w-3.5" />
                   </Link>
                 )}
@@ -600,9 +630,9 @@ export function DashboardShell({
         </div>
       )}
 
-      {/* Sticky mobile bottom navbar (mobile only; hidden on desktop) */}
+      {/* Sticky mobile bottom navbar */}
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/95 backdrop-blur-xl lg:hidden">
-        <div className="grid grid-cols-5">
+        <div className={`grid ${mobileNav.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
           {mobileNav.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -610,7 +640,7 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition ${
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-semibold transition ${
                   active ? "text-brand-bright" : "text-slate-500 hover:text-slate-200"
                 }`}
               >
@@ -626,5 +656,3 @@ export function DashboardShell({
     </>
   );
 }
-
-const LayoutDashboardIcon = LayoutDashboard;

@@ -5,7 +5,7 @@ export const TASK_TYPE_OPTIONS = [
   { value: "trade_volume", label: "Trading margin volume (USD)", unit: "money" },
   { value: "plan_count", label: "Plans activated", unit: "count" },
   { value: "plan_capital", label: "Plan capital allocated (USD)", unit: "money" },
-  { value: "bot_count", label: "AI portfolios activated", unit: "count" },
+  { value: "bot_count", label: "SpotGride Bots activated", unit: "count" },
   { value: "referral_count", label: "Referrals joined", unit: "count" },
   { value: "transfer_count", label: "Transfers sent", unit: "count" },
 ] as const;

@@ -10,6 +10,7 @@ import { money } from "@/lib/format";
 import { getControls } from "@/lib/controls";
 import { notifyAdmins, notifyUser } from "@/lib/notify";
 import { sendAdminEmail } from "@/lib/email";
+import { kycBlockMessage } from "@/lib/kyc";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -21,6 +22,7 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
   const user = await requireUser();
   const controls = await getControls();
   if (!controls.deposits_enabled) return { error: "Deposits are temporarily paused. Please try again later." };
+  { const msg = await kycBlockMessage(user, "deposits"); if (msg) return { error: msg }; }
   const slug = String(formData.get("method") || "").trim();
   const amount = Number(formData.get("amount"));
   const methods = await getPaymentMethods("deposit");
@@ -116,6 +118,7 @@ export async function createWithdrawalAction(_prev: ActionState, formData: FormD
   const user = await requireUser();
   const controls = await getControls();
   if (!controls.withdrawals_enabled) return { error: "Withdrawals are temporarily paused. Please try again later." };
+  { const msg = await kycBlockMessage(user, "withdrawals"); if (msg) return { error: msg }; }
   const slug = String(formData.get("method") || "").trim();
   const address = String(formData.get("address") || "").trim();
   const amount = Number(formData.get("amount"));
@@ -253,6 +256,7 @@ export async function transferAction(_prev: ActionState, formData: FormData): Pr
   const user = await requireUser();
   const controls = await getControls();
   if (!controls.transfers_enabled) return { error: "Internal transfers are temporarily paused." };
+  { const msg = await kycBlockMessage(user, "transfers"); if (msg) return { error: msg }; }
   const recipientRaw = String(formData.get("recipient") || "").trim().toLowerCase();
   const amount = Number(formData.get("amount"));
   const note = String(formData.get("note") || "").trim().slice(0, 120);

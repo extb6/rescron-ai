@@ -47,7 +47,7 @@ export function HeroTerminal() {
             <div>
               <p className="text-[13px] font-semibold text-white">Vornex Engine</p>
               <p className="flex items-center gap-1.5 font-mono text-[10px] text-up">
-                <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-up" /> LIVE · 3 AI portfolios
+                <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-up" /> LIVE · 3 SpotGride Bots
               </p>
             </div>
           </div>

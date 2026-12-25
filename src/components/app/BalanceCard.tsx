@@ -25,7 +25,7 @@ function smoothPath(points: Pt[]): string {
 
 const ACTIONS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/app/plans", label: "Start earning", icon: Sprout },
-  { href: "/app/bots", label: "AI Portfolios", icon: Bot },
+  { href: "/app/bots", label: "SpotGride Bots", icon: Bot },
   { href: "/app/trade", label: "Start trading", icon: TrendingUp },
 ];
 

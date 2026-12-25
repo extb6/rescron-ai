@@ -11,7 +11,7 @@ const TOGGLES: { key: keyof PlatformControls; label: string; hint: string }[] = 
   { key: "trading_enabled", label: "Trading terminal", hint: "Allow opening new positions across all asset classes." },
   { key: "deposits_enabled", label: "Deposits", hint: "Allow users to submit new deposit requests." },
   { key: "withdrawals_enabled", label: "Withdrawals", hint: "Allow users to submit withdrawal requests." },
-  { key: "bots_enabled", label: "AI portfolios", hint: "Allow users to activate AI bots." },
+  { key: "bots_enabled", label: "SpotGride Bots", hint: "Allow users to activate SpotGride Bots." },
   { key: "plans_enabled", label: "Feature plans", hint: "Allow users to activate plans on all feature pages." },
   { key: "transfers_enabled", label: "Internal transfers", hint: "Allow user-to-user balance transfers." },
   { key: "referrals_enabled", label: "Referrals", hint: "Show referral rewards and invite links." },

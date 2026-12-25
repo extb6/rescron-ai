@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { accrueAll } from "@/lib/profit";
+import { settleDueTrades } from "@/lib/portfolio";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,8 @@ export async function GET(req: NextRequest) {
   }
   try {
     const users = await accrueAll();
-    return NextResponse.json({ ok: true, usersProcessed: users, time: new Date().toISOString() });
+    const trades = await settleDueTrades();
+    return NextResponse.json({ ok: true, usersProcessed: users, portfolioTradesSettled: trades, time: new Date().toISOString() });
   } catch (err) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : "unknown" }, { status: 500 });
   }
