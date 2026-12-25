@@ -10,6 +10,7 @@ import {
   rejectDepositAction,
 } from "@/app/actions/admin";
 import { PaymentMethodManager } from "@/components/admin/PaymentMethodManager";
+import { qrDataUrl } from "@/lib/qr";
 import { EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/DashboardUI";
 import type { Deposit } from "@/lib/types";
 
@@ -35,6 +36,12 @@ export default async function AdminDepositsPage() {
     ),
   ]);
   const stats = statsRes.rows[0];
+  const methodsWithQr = await Promise.all(
+    methods.map(async (m) => ({
+      ...m,
+      qr: m.category === "crypto" && m.details ? await qrDataUrl(m.details) : "",
+    })),
+  );
   const labels: Record<string, string> = Object.fromEntries(await Promise.all(methods.map(async (m) => [m.slug, await paymentMethodLabel("deposit", m.slug)])));
   const labelFor = (slug: string) => labels[slug] || slug;
   const pending = depRes.rows.filter((d) => d.status === "pending");
@@ -112,7 +119,7 @@ export default async function AdminDepositsPage() {
       </Panel>
 
       <Panel title="Deposit method setup" subtitle="Crypto and bank options with per-method limits, fees, instructions and instant processing.">
-        <PaymentMethodManager direction="deposit" methods={methods} />
+        <PaymentMethodManager direction="deposit" methods={methodsWithQr} />
       </Panel>
 
       <Panel title="Recent deposit history" subtitle="Latest processed requests across all members.">

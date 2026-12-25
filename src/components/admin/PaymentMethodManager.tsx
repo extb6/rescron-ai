@@ -48,6 +48,7 @@ export function PaymentMethodManager({
             </span>
           </div>
           <PaymentMethodForm
+            key={editing?.id ?? "new"}
             direction={direction}
             editing={editing}
             onCancel={() => {
@@ -105,8 +106,21 @@ export function PaymentMethodManager({
                   <span className="block text-slate-500">{m.fee_pct}% fee</span>
                 </td>
                 <td className="py-3.5">
-                  <p className="max-w-[220px] truncate font-mono text-[10px] text-slate-400" title={m.details}>{m.details}</p>
-                  {m.instructions && <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-slate-500">{m.instructions}</p>}
+                  <div className="flex items-center gap-2.5">
+                    {m.qr && (
+                      <img
+                        src={m.qr}
+                        alt={`QR code for ${m.name} wallet address`}
+                        width={44}
+                        height={44}
+                        className="h-11 w-11 shrink-0 rounded-lg bg-white p-0.5"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="max-w-[200px] truncate font-mono text-[10px] text-slate-400" title={m.details}>{m.details}</p>
+                      {m.instructions && <p className="mt-0.5 max-w-[200px] truncate text-[10px] text-slate-500">{m.instructions}</p>}
+                    </div>
+                  </div>
                 </td>
                 <td className="py-3.5 text-right">
                   <form action={togglePaymentMethodAction}>

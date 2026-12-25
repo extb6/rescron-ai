@@ -22,6 +22,8 @@ export type PaymentMethod = {
   auto_approve: boolean;
   status: boolean;
   sort: number;
+  /** PNG data URL of the QR code for crypto wallet addresses (deposit methods). */
+  qr?: string;
 };
 
 export const CATEGORY_LABELS: Record<PaymentCategory, string> = {

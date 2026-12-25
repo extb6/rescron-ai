@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Check, Loader2, Plus, Save, X } from "lucide-react";
 import { savePaymentMethodAction, type ActionState } from "@/app/actions/payment-methods";
 import type { PaymentCategory, PaymentDirection, PaymentMethod, PaymentProcessing } from "@/lib/payment-method-types";
@@ -18,6 +18,35 @@ export function PaymentMethodForm({
   const [category, setCategory] = useState<PaymentCategory>(editing?.category ?? "crypto");
   const [processing, setProcessing] = useState<PaymentProcessing>(editing?.processing ?? "manual");
   const [autoApprove, setAutoApprove] = useState(Boolean(editing?.auto_approve));
+  const [details, setDetails] = useState(editing?.details ?? "");
+  const [qrPreview, setQrPreview] = useState(direction === "deposit" ? editing?.qr ?? "" : "");
+
+  // Automatically regenerate the wallet QR code whenever the address changes.
+  useEffect(() => {
+    if (direction !== "deposit" || category !== "crypto" || !details.trim()) {
+      setQrPreview("");
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const url = await QRCode.toDataURL(details.trim(), {
+          errorCorrectionLevel: "M",
+          margin: 1,
+          width: 320,
+          color: { dark: "#000000", light: "#ffffff" },
+        });
+        if (!cancelled) setQrPreview(url);
+      } catch {
+        if (!cancelled) setQrPreview("");
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [direction, category, details]);
 
   const categories: { value: PaymentCategory; label: string }[] =
     direction === "deposit"
@@ -99,11 +128,30 @@ export function PaymentMethodForm({
           name="details"
           required
           rows={2}
-          defaultValue={editing?.details ?? ""}
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
           placeholder={category === "crypto" ? "Paste the wallet address…" : "Account name, number, routing / SWIFT…"}
           className="input font-mono text-xs"
         />
       </label>
+
+      {direction === "deposit" && category === "crypto" && qrPreview && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-3.5 sm:flex-row sm:gap-4">
+          <img
+            src={qrPreview}
+            alt="Wallet QR code preview"
+            width={128}
+            height={128}
+            className="h-32 w-32 shrink-0 rounded-xl bg-white p-2"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white">Wallet QR code</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              Generated automatically from the wallet address above. Save changes to publish it on the user deposit page — users can scan it to load this exact address.
+            </p>
+          </div>
+        </div>
+      )}
 
       <label className="block">
         <span className="label">Instructions (shown to users)</span>

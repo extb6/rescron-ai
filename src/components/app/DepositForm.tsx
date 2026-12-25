@@ -17,6 +17,7 @@ export type UserMethodOption = {
   max_amount: number;
   fee_pct: number;
   icon: string;
+  qr?: string;
 };
 
 export function DepositForm({ methods }: { methods: UserMethodOption[] }) {
@@ -64,6 +65,21 @@ export function DepositForm({ methods }: { methods: UserMethodOption[] }) {
             </p>
             <CopyButton value={selected.details} label="Copy" />
           </div>
+          {selected.qr && (
+            <div className="mt-3 flex flex-col items-center gap-2.5 rounded-xl border border-white/10 bg-black/30 p-3.5">
+              <img
+                src={selected.qr}
+                alt={`QR code for ${selected.name} wallet address`}
+                width={176}
+                height={176}
+                className="h-44 w-44 rounded-xl bg-white p-2"
+              />
+              <p className="text-center text-[11px] leading-relaxed text-slate-400">
+                Scan this QR code with your wallet app to load the{" "}
+                <span className="font-medium text-slate-200">{selected.name}</span> address automatically.
+              </p>
+            </div>
+          )}
           {selected.instructions && (
             <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neon-amber" />

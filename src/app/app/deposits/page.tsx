@@ -7,6 +7,7 @@ import { money, statusColor, statusLabel } from "@/lib/format";
 import { getPaymentMethods, methodDisplayName } from "@/lib/payment-methods";
 import { cancelDepositAction } from "@/app/actions/wallet";
 import { DepositForm } from "@/components/app/DepositForm";
+import { qrDataUrl } from "@/lib/qr";
 import { EmptyState, Panel, StatTile } from "@/components/ui/DashboardUI";
 import type { Deposit } from "@/lib/types";
 
@@ -28,6 +29,13 @@ export default async function DepositsPage() {
   const pending = deposits.filter((d) => d.status === "pending");
   const completedTotal = deposits.filter((d) => d.status === "completed").reduce((s, d) => s + d.amount, 0);
   const labelFor = (slug: string) => methodDisplayName(methods.find((m) => m.slug === slug), slug);
+  const qrBySlug = Object.fromEntries(
+    await Promise.all(
+      methods
+        .filter((m) => m.category === "crypto" && m.details)
+        .map(async (m) => [m.slug, await qrDataUrl(m.details)] as const),
+    ),
+  );
   const minDeposit = Math.min(...methods.map((m) => m.min_amount), 10);
 
   return (
@@ -52,6 +60,7 @@ export default async function DepositsPage() {
               max_amount: m.max_amount,
               fee_pct: m.fee_pct,
               icon: m.icon,
+              qr: qrBySlug[m.slug] ?? "",
             }))}
           />
           <div className="mt-5 flex gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[11px] leading-relaxed text-slate-400">
