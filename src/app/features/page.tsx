@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { Reveal } from "@/components/site/Reveal";
@@ -32,10 +32,7 @@ export default async function FeaturesPage() {
         <section className="relative pb-16 pt-14 sm:pb-20 sm:pt-20">
           <div className="container-x">
             <div className="mx-auto max-w-3xl text-center">
-              <span className="badge mx-auto border-white/10 bg-white/[0.04] text-slate-300">
-                <Sparkles className="h-3 w-3 text-brand-bright" /> 10 features · 7 asset classes
-              </span>
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-[60px]">
+              <h1 className="text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-[60px]">
                 Ten markets.
                 <br />
                 <span className="text-gradient">One account.</span>

@@ -110,10 +110,7 @@ export default async function TradeSectorsPage() {
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-vx-primary/20 blur-[120px]" />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 right-0 h-72 w-72 rounded-full bg-vx-accent/15 blur-[110px]" />
         <div className="relative mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center rounded-full border border-vx-primary/25 bg-vx-primary/10 px-4 py-1.5 text-xs font-semibold text-vx-primary">
-            Ecosystem
-          </span>
-          <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
             Trade{" "}
             <span className="bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text text-transparent">
               Sectors

@@ -61,17 +61,7 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
 
             <div className="mt-7 grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold"
-                    style={{ borderColor: `${feature.accent}35`, background: `${feature.accent}12`, color: feature.accent }}
-                  >
-                    <feature.icon className="h-3.5 w-3.5" /> {feature.badge}
-                  </span>
-                  <span className="badge border-white/10 bg-white/[0.03] text-[10px] text-slate-400">{feature.group}</span>
-                </div>
-
-                <h1 className="mt-5 text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-[56px]">
+                <h1 className="text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-[56px]">
                   {feature.name}
                 </h1>
                 <p className="mt-3 text-lg font-medium text-slate-200 sm:text-xl">{feature.tagline}</p>

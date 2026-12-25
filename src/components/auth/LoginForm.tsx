@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { AlertCircle, ArrowRight, LockKeyhole } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import { loginAction, type ActionState } from "@/app/actions/auth";
 import { SubmitButton } from "@/components/app/SubmitButton";
 
@@ -34,13 +34,6 @@ export function LoginForm({ next }: { next?: string }) {
           Create an account
         </Link>
       </p>
-      <div className="rounded-xl border border-white/10 bg-black/30 p-3 font-mono text-[11px] leading-relaxed text-slate-500">
-        <p className="flex items-center gap-1.5 text-slate-400">
-          <LockKeyhole className="h-3.5 w-3.5 text-neon-violet" /> Demo access
-        </p>
-        <p className="mt-1.5">Trader: demo@rescron.ai / Demo#2025</p>
-        <p>Admin: admin@rescron.ai / Rescron#2025</p>
-      </div>
     </form>
   );
 }

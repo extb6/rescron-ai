@@ -199,20 +199,13 @@ const WHY_CHOOSE: { icon: LucideIcon; title: string; body: string }[] = [
 function SectionHeading({
   title,
   subtitle,
-  badge,
 }: {
   title: React.ReactNode;
   subtitle?: string;
-  badge?: string;
 }) {
   return (
     <div className="mx-auto max-w-3xl text-center">
-      {badge && (
-        <span className="inline-flex items-center rounded-full border border-vx-primary/25 bg-vx-primary/10 px-4 py-1.5 text-xs font-semibold text-vx-primary">
-          {badge}
-        </span>
-      )}
-      <h2 className={`${badge ? "mt-5" : ""} text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-tight`}>
+      <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-[2.75rem] md:leading-tight">
         {title}
       </h2>
       {subtitle && <p className="mt-4 text-sm leading-relaxed text-vx-mutedfg sm:text-base">{subtitle}</p>}
@@ -584,7 +577,6 @@ export default async function HomePage() {
       <section className="border-t border-white/[0.06] bg-gradient-to-b from-[#0e0b1d] to-[#0a0a14] px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
-            badge="Testimonials"
             title={
               <>
                 Trusted by Traders <span className={gradient}>Worldwide</span>
