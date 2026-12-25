@@ -11,6 +11,7 @@ import { money } from "@/lib/format";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 import { finalizeDeposit } from "@/lib/deposit-settle";
 import { FEATURE_BY_SLUG } from "@/lib/features";
+import { TASK_TYPE_VALUES } from "@/lib/loyalty-types";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -228,7 +229,7 @@ export async function createBotAction(_prev: ActionState, formData: FormData): P
   const max = Number(formData.get("max"));
   const duration = Number(formData.get("duration"));
   const color = String(formData.get("color") || "violet");
-  const level = Math.max(0, Math.floor(Number(formData.get("required_referral_level") || 0)));
+  const level = Math.max(0, Math.floor(Number(formData.get("unlock_level") || formData.get("required_referral_level") || 0)));
   const icon = validIcon(String(formData.get("logo") || ""));
   if (!name || !tagline) return { error: "Name and tagline are required." };
   if (![dailyMin, dailyMax, min, max, duration, level].every(Number.isFinite) || duration < 1) {
@@ -238,8 +239,8 @@ export async function createBotAction(_prev: ActionState, formData: FormData): P
 
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6);
   await sql(
-    `INSERT INTO bots (name, slug, tagline, daily_min, daily_max, min, max, duration, duration_type, color, logo, required_referral_level)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'days',$9,$10,$11)`,
+    `INSERT INTO bots (name, slug, tagline, daily_min, daily_max, min, max, duration, duration_type, color, logo, required_referral_level, unlock_level)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'days',$9,$10,$11,0,$12)`,
     [name, slug, tagline, dailyMin, dailyMax, min, max, duration, color, icon, level],
   );
   revalidatePath("/admin");
@@ -260,7 +261,7 @@ export async function updateBotAction(_prev: ActionState, formData: FormData): P
   const max = Number(formData.get("max"));
   const duration = Number(formData.get("duration"));
   const color = String(formData.get("color") || "violet");
-  const level = Math.max(0, Math.floor(Number(formData.get("required_referral_level") || 0)));
+  const level = Math.max(0, Math.floor(Number(formData.get("unlock_level") || formData.get("required_referral_level") || 0)));
   const icon = validIcon(String(formData.get("logo") || ""));
   if (!Number.isFinite(id) || !name || !tagline) return { error: "Bot ID, name and tagline are required." };
   if (![dailyMin, dailyMax, min, max, duration, level].every(Number.isFinite) || duration < 1) {
@@ -269,7 +270,7 @@ export async function updateBotAction(_prev: ActionState, formData: FormData): P
   if (dailyMin > dailyMax || min > max) return { error: "Minimum values must not exceed maximum values." };
   await sql(
     `UPDATE bots SET name=$1, tagline=$2, daily_min=$3, daily_max=$4, min=$5, max=$6,
-            duration=$7, color=$8, logo=$9, required_referral_level=$10 WHERE id=$11`,
+            duration=$7, color=$8, logo=$9, unlock_level=$10, required_referral_level=0 WHERE id=$11`,
     [name, tagline, dailyMin, dailyMax, min, max, duration, color, icon, level, id],
   );
   revalidatePath("/admin");
@@ -294,14 +295,18 @@ export async function savePlanAction(_prev: ActionState, formData: FormData): Pr
   const duration = Number(formData.get("duration") || 30);
   const dailyMin = Number(formData.get("daily_min") || 0);
   const dailyMax = Number(formData.get("daily_max") || 0);
-  const requiredLevel = Math.max(0, Math.floor(Number(formData.get("required_referral_level") || 0)));
+  const unlockLevel = Math.max(0, Math.floor(Number(formData.get("unlock_level") ?? formData.get("required_referral_level") ?? 0)));
+  const payoutFrequency = String(formData.get("payout_frequency") || "daily");
   const icon = validIcon(String(formData.get("icon") || ""));
   const status = formData.get("status") === "on" || formData.get("status") === "true";
 
   if (!FEATURE_BY_SLUG.has(featureSlug)) return { error: "Choose a valid feature." };
   if (!name) return { error: "Plan name is required." };
-  if (![minAmount, maxAmount, fixedAmount, duration, dailyMin, dailyMax, requiredLevel].every(Number.isFinite)) {
+  if (![minAmount, maxAmount, fixedAmount, duration, dailyMin, dailyMax, unlockLevel].every(Number.isFinite)) {
     return { error: "Enter valid numeric values." };
+  }
+  if (!["daily", "weekly", "monthly"].includes(payoutFrequency)) {
+    return { error: "Choose a valid payout frequency." };
   }
   if (duration < 1 || dailyMin < 0 || dailyMax < dailyMin) return { error: "Enter a valid duration and daily return range." };
   if (amountType === "fixed") {
@@ -314,15 +319,15 @@ export async function savePlanAction(_prev: ActionState, formData: FormData): Pr
     await sql(
       `UPDATE plans SET feature_slug=$1, name=$2, tagline=$3, description=$4, amount_type=$5,
               min_amount=$6, max_amount=$7, fixed_amount=$8, duration=$9, daily_min=$10, daily_max=$11,
-              required_referral_level=$12, icon=$13, status=$14, updated_at=NOW() WHERE id=$15`,
-      [featureSlug, name, tagline, description, amountType, minAmount, maxAmount, fixedAmount, duration, dailyMin, dailyMax, requiredLevel, icon, status, id],
+              unlock_level=$12, payout_frequency=$13, required_referral_level=0, icon=$14, status=$15, updated_at=NOW() WHERE id=$16`,
+      [featureSlug, name, tagline, description, amountType, minAmount, maxAmount, fixedAmount, duration, dailyMin, dailyMax, unlockLevel, payoutFrequency, icon, status, id],
     );
   } else {
     await sql(
       `INSERT INTO plans (feature_slug, name, tagline, description, amount_type, min_amount, max_amount,
-                          fixed_amount, duration, daily_min, daily_max, required_referral_level, icon, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-      [featureSlug, name, tagline, description, amountType, minAmount, maxAmount, fixedAmount, duration, dailyMin, dailyMax, requiredLevel, icon, status],
+                          fixed_amount, duration, daily_min, daily_max, required_referral_level, unlock_level, payout_frequency, icon, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,0,$12,$13,$14,$15)`,
+      [featureSlug, name, tagline, description, amountType, minAmount, maxAmount, fixedAmount, duration, dailyMin, dailyMax, unlockLevel, payoutFrequency, icon, status],
     );
   }
   revalidatePath("/admin/plans");
@@ -401,6 +406,7 @@ export async function saveReferralLevelAction(_prev: ActionState, formData: Form
   const name = String(formData.get("name") || "").trim();
   const minReferrals = Math.floor(Number(formData.get("min_referrals") || 0));
   const bonusAmount = Number(formData.get("bonus_amount") || 0);
+  const bonusName = String(formData.get("bonus_name") || "").trim().slice(0, 60);
   const description = String(formData.get("description") || "").trim().slice(0, 300);
   const status = formData.get("status") === "on" || formData.get("status") === "true";
 
@@ -413,14 +419,14 @@ export async function saveReferralLevelAction(_prev: ActionState, formData: Form
   if (id > 0) {
     await sql(
       `UPDATE referral_levels SET level=$1, name=$2, min_referrals=$3, bonus_amount=$4,
-              description=$5, status=$6, updated_at=NOW() WHERE id=$7`,
-      [level, name, minReferrals, bonusAmount, description, status, id],
+              bonus_name=$5, description=$6, status=$7, updated_at=NOW() WHERE id=$8`,
+      [level, name, minReferrals, bonusAmount, bonusName, description, status, id],
     );
   } else {
     await sql(
-      `INSERT INTO referral_levels (level, name, min_referrals, bonus_amount, description, status)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [level, name, minReferrals, bonusAmount, description, status],
+      `INSERT INTO referral_levels (level, name, min_referrals, bonus_amount, bonus_name, description, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [level, name, minReferrals, bonusAmount, bonusName, description, status],
     );
   }
   revalidatePath("/admin/referrals");
@@ -433,6 +439,50 @@ export async function deleteReferralLevelAction(formData: FormData): Promise<voi
   const id = Number(formData.get("id"));
   if (!Number.isFinite(id)) return;
   await sql("DELETE FROM referral_levels WHERE id = $1", [id]);
+  revalidatePath("/admin/referrals");
+  revalidatePath("/app/referrals");
+}
+
+/* ---------- Loyalty tasks ---------- */
+
+export async function saveLoyaltyTaskAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = Number(formData.get("id") || 0);
+  const level = Math.floor(Number(formData.get("level") || 0));
+  const title = String(formData.get("title") || "").trim().slice(0, 80);
+  const description = String(formData.get("description") || "").trim().slice(0, 240);
+  const taskType = String(formData.get("task_type") || "").trim();
+  const targetValue = Number(formData.get("target_value") || 0);
+  const sort = Math.floor(Number(formData.get("sort") || 0));
+  const status = formData.get("status") === "on" || formData.get("status") === "true";
+
+  if (level < 1 || !title) return { error: "Enter a level number and task title." };
+  if (!TASK_TYPE_VALUES.includes(taskType)) return { error: "Choose a valid task type." };
+  if (!Number.isFinite(targetValue) || targetValue <= 0) return { error: "Target value must be greater than zero." };
+
+  if (id > 0) {
+    await sql(
+      `UPDATE loyalty_tasks SET level=$1, title=$2, description=$3, task_type=$4, target_value=$5,
+              status=$6, sort=$7, updated_at=NOW() WHERE id=$8`,
+      [level, title, description, taskType, targetValue, status, sort, id],
+    );
+  } else {
+    await sql(
+      `INSERT INTO loyalty_tasks (level, title, description, task_type, target_value, status, sort)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [level, title, description, taskType, targetValue, status, sort],
+    );
+  }
+  revalidatePath("/admin/referrals");
+  revalidatePath("/app/referrals");
+  return { success: id > 0 ? `Task "${title}" updated.` : `Task "${title}" created.` };
+}
+
+export async function deleteLoyaltyTaskAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = Number(formData.get("id"));
+  if (!Number.isFinite(id)) return;
+  await sql("DELETE FROM loyalty_tasks WHERE id = $1", [id]);
   revalidatePath("/admin/referrals");
   revalidatePath("/app/referrals");
 }

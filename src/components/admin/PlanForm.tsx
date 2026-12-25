@@ -18,7 +18,8 @@ export type PlanValues = {
   duration: number;
   daily_min: number;
   daily_max: number;
-  required_referral_level: number;
+  unlock_level: number;
+  payout_frequency: string;
   icon: string;
   status: boolean;
 };
@@ -119,16 +120,31 @@ export function PlanForm({
         </label>
       </div>
 
-      <label className="block">
-        <span className="label">Unlocks at referral level</span>
-        <select name="required_referral_level" defaultValue={String(initial?.required_referral_level ?? 0)} className="input">
-          <option value="0">Level 0 — Everyone</option>
-          {levels.map((l) => (
-            <option key={l.level} value={l.level}>Level {l.level} — {l.name}</option>
-          ))}
-        </select>
-        <span className="mt-1.5 block text-[11px] text-slate-500">Users must reach this referral level before activating the plan.</span>
-      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="label">Profit payout frequency</span>
+          <select name="payout_frequency" defaultValue={initial?.payout_frequency || "daily"} className="input">
+            <option value="daily">Daily — paid every 24 hours</option>
+            <option value="weekly">Weekly — paid every 7 days</option>
+            <option value="monthly">Monthly — paid every 30 days</option>
+          </select>
+          <span className="mt-1.5 block text-[11px] text-slate-500">
+            Profits accrue daily and are credited automatically on this schedule. Capital returns at cycle end.
+          </span>
+        </label>
+        <label className="block">
+          <span className="label">Automatically unlocks loyalty level</span>
+          <select name="unlock_level" defaultValue={String(initial?.unlock_level ?? 0)} className="input">
+            <option value="0">No level unlock</option>
+            {levels.map((l) => (
+              <option key={l.level} value={l.level}>Level {l.level} — {l.name}</option>
+            ))}
+          </select>
+          <span className="mt-1.5 block text-[11px] text-slate-500">
+            Plans are open to everyone — levels never lock plans. Activating this plan grants the selected level and its loyalty bonus.
+          </span>
+        </label>
+      </div>
 
       <ImageUpload name="icon" value={initial?.icon || ""} label="Plan icon / image" />
 

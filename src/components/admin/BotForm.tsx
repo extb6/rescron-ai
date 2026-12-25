@@ -16,7 +16,7 @@ export type BotValues = {
   duration: number;
   color: string;
   logo: string;
-  required_referral_level: number;
+  unlock_level: number;
 };
 
 export function BotForm({
@@ -79,13 +79,16 @@ export function BotForm({
         </label>
       </div>
       <label className="block">
-        <span className="label">Unlocks at referral level</span>
-        <select name="required_referral_level" defaultValue={String(initial?.required_referral_level ?? 0)} className="input">
-          <option value="0">Level 0 — Everyone</option>
+        <span className="label">Automatically unlocks loyalty level</span>
+        <select name="unlock_level" defaultValue={String(initial?.unlock_level ?? 0)} className="input">
+          <option value="0">No level unlock</option>
           {levels.map((l) => (
             <option key={l.level} value={l.level}>Level {l.level} — {l.name}</option>
           ))}
         </select>
+        <span className="mt-1.5 block text-[11px] text-slate-500">
+          Portfolios are open to everyone. Activating this one grants the selected loyalty level and its bonus.
+        </span>
       </label>
       <ImageUpload name="logo" value={initial?.logo || ""} label="Bot icon / image" />
       <div className="flex flex-wrap items-center gap-3">

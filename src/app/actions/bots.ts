@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { sql, withTransaction } from "@/lib/db";
 import { getControls } from "@/lib/controls";
 import { notifyUser } from "@/lib/notify";
-import { applyBonusRules, syncReferralLevel } from "@/lib/bonuses";
+import { applyBonusRules, syncReferralLevel, unlockReferralLevel } from "@/lib/bonuses";
 import { money } from "@/lib/format";
 
 export type ActionState = { error?: string; success?: string };
@@ -20,6 +20,7 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
     return { error: "Enter a valid capital amount." };
   }
 
+  let botUnlockLevel = 0;
   try {
     await withTransaction(async (client) => {
       const botRes = await client.query<{
@@ -30,21 +31,19 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
         duration: number;
         duration_type: string;
         status: boolean;
-        required_referral_level: number;
-      }>("SELECT id, name, min, max, duration, duration_type, status, required_referral_level FROM bots WHERE id = $1 FOR SHARE", [botId]);
+        unlock_level: number;
+      }>("SELECT id, name, min, max, duration, duration_type, status, unlock_level FROM bots WHERE id = $1 FOR SHARE", [botId]);
       const bot = botRes.rows[0];
       if (!bot || !bot.status) throw new Error("This bot is not available right now.");
       if (capital < Number(bot.min) || capital > Number(bot.max)) {
         throw new Error(`Capital must be between ${money(Number(bot.min))} and ${money(Number(bot.max))}.`);
       }
+      botUnlockLevel = bot.unlock_level;
 
-      const userRes = await client.query<{ balance: string; referral_level: number }>(
-        "SELECT balance, referral_level FROM users WHERE id = $1 FOR UPDATE",
+      const userRes = await client.query<{ balance: string }>(
+        "SELECT balance FROM users WHERE id = $1 FOR UPDATE",
         [user.id],
       );
-      if (userRes.rows[0].referral_level < bot.required_referral_level) {
-        throw new Error(`This AI portfolio unlocks at referral level ${bot.required_referral_level}. Invite more traders to access it.`);
-      }
       const balance = Number(userRes.rows[0].balance);
       if (balance < capital) throw new Error("Insufficient balance. Deposit funds first.");
 
@@ -88,6 +87,9 @@ export async function activateBotAction(_prev: ActionState, formData: FormData):
     baseAmount: capital,
     reference: `BOT-${botId}`,
   });
+  if (botUnlockLevel > 0) {
+    await unlockReferralLevel(user.id, botUnlockLevel, "bot").catch(() => {});
+  }
   await syncReferralLevel(user.id).catch(() => {});
   revalidatePath("/app");
   revalidatePath("/app/bots");

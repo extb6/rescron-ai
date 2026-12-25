@@ -56,7 +56,10 @@ export async function settleBonusesFormAction(formData: FormData): Promise<void>
 export async function syncReferralLevelAction(): Promise<void> {
   const user = await requireUser();
   await syncReferralLevel(user.id);
+  const { syncTaskUnlocks } = await import("@/lib/loyalty");
+  await syncTaskUnlocks(user.id).catch(() => {});
   revalidatePath("/app/referrals");
   revalidatePath("/app/plans");
   revalidatePath("/app/bonuses");
+  revalidatePath("/app");
 }

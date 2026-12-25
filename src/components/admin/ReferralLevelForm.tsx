@@ -10,6 +10,7 @@ export type ReferralLevelValues = {
   name: string;
   min_referrals: number;
   bonus_amount: number;
+  bonus_name: string;
   description: string;
   status: boolean;
 };
@@ -45,6 +46,13 @@ export function ReferralLevelForm({
           <input type="number" name="bonus_amount" min="0" step="0.01" defaultValue={initial?.bonus_amount ?? 10} className="input font-mono" />
         </label>
       </div>
+      <label className="block">
+        <span className="label">Loyalty bonus name</span>
+        <input name="bonus_name" defaultValue={initial?.bonus_name || ""} maxLength={60} className="input" placeholder="e.g. Momentum Surge Bonus" />
+        <span className="mt-1.5 block text-[11px] text-slate-500">
+          Catchy reward name shown to users when they unlock this level by activating a plan, completing missions or growing referrals.
+        </span>
+      </label>
       <label className="block">
         <span className="label">Description</span>
         <input name="description" defaultValue={initial?.description || ""} className="input" placeholder="What this level represents" />

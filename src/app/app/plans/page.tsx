@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Check, Gift, Layers, Lock, Sparkles, Wallet } from "lucide-react";
+import { Check, Gift, Layers, Sparkles, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
 import { FEATURES, FEATURE_BY_SLUG } from "@/lib/features";
-import { getPlans, planAmountLabel, featureName, type Plan } from "@/lib/plans";
+import { getPlans, planAmountLabel, featureName, payoutFrequencyLabel, type Plan } from "@/lib/plans";
 import { getUserReferralLevel } from "@/lib/bonuses";
 import { money, statusColor } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
@@ -30,10 +30,10 @@ export default async function PlansPage({
     getUserReferralLevel(user.id),
     sql<{
       id: number; capital: number; profit: number; expires_at: string; created_at: string;
-      status: string; plan_name: string; feature_slug: string;
+      status: string; plan_name: string; feature_slug: string; payout_frequency: string;
     }>(
       `SELECT a.id, a.capital::float8 AS capital, a.profit::float8 AS profit, a.expires_at, a.created_at,
-              a.status, p.name AS plan_name, p.feature_slug
+              a.status, a.payout_frequency, p.name AS plan_name, p.feature_slug
        FROM plan_activations a JOIN plans p ON p.id = a.plan_id
        WHERE a.user_id = $1 ORDER BY a.created_at DESC LIMIT 20`,
       [user.id],
@@ -55,7 +55,7 @@ export default async function PlansPage({
       {!controls.plans_enabled && <PausedNotice feature="Feature plan activations" />}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Available balance" value={money(user.balance)} icon={Wallet} accent="text-brand-bright" ring="border-brand/25 bg-brand/10" sub="Ready to allocate" />
-        <StatTile label="Referral level" value={`L${level}${levelName ? ` · ${levelName}` : ""}`} icon={Sparkles} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub="Unlocks premium plans" />
+        <StatTile label="Loyalty level" value={`L${level}${levelName ? ` · ${levelName}` : ""}`} icon={Sparkles} accent="text-neon-violet" ring="border-neon-violet/25 bg-neon-violet/10" sub="Earned via plans, tasks & referrals" />
         <StatTile label="Active plans" value={String(activations.filter((a) => a.status === "active").length)} icon={Layers} accent="text-neon-cyan" ring="border-neon-cyan/25 bg-neon-cyan/10" sub={`${activations.length} total`} />
       </div>
 
@@ -86,9 +86,8 @@ export default async function PlansPage({
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((p: Plan) => {
             const FeatureIcon = FEATURE_BY_SLUG.get(p.feature_slug)?.icon ?? Layers;
-            const locked = level < p.required_referral_level;
             return (
-              <div key={p.id} className={`neon-card flex flex-col ${locked ? "opacity-90" : ""}`}>
+              <div key={p.id} className="neon-card flex flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/40">
@@ -103,9 +102,9 @@ export default async function PlansPage({
                       <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{featureName(p.feature_slug)}</p>
                     </div>
                   </div>
-                  {p.required_referral_level > 0 ? (
-                    <span className={`badge shrink-0 ${locked ? "border-neon-amber/30 bg-neon-amber/10 text-neon-amber" : "border-neon-lime/30 bg-neon-lime/10 text-neon-lime"}`}>
-                      <Lock className="mr-1 inline h-3 w-3" /> L{p.required_referral_level}
+                  {p.unlock_level > 0 ? (
+                    <span className="badge shrink-0 border-neon-violet/30 bg-neon-violet/10 text-neon-violet">
+                      <Sparkles className="mr-1 inline h-3 w-3" /> Unlocks L{p.unlock_level}
                     </span>
                   ) : (
                     <span className="badge shrink-0 border-brand/30 bg-brand/10 text-brand-bright">Open</span>
@@ -120,11 +119,15 @@ export default async function PlansPage({
                 </div>
                 <ul className="mt-4 space-y-2 text-xs text-slate-400">
                   <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> {p.duration}-day cycle · {p.daily_min}–{p.daily_max}% daily return</li>
-                  <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> Full capital returned at cycle end</li>
-                  <li className="flex items-center gap-2"><Gift className="h-3.5 w-3.5 text-neon-violet" /> Eligible for activation bonuses</li>
+                  <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> {payoutFrequencyLabel(p.payout_frequency)} · full capital at cycle end</li>
+                  {p.unlock_level > 0 ? (
+                    <li className="flex items-center gap-2"><Gift className="h-3.5 w-3.5 text-neon-violet" /> Activating unlocks loyalty level {p.unlock_level} + bonus</li>
+                  ) : (
+                    <li className="flex items-center gap-2"><Gift className="h-3.5 w-3.5 text-neon-violet" /> Eligible for activation bonuses</li>
+                  )}
                 </ul>
                 <div className="mt-auto">
-                  <PlanActivateForm plan={p} balance={user.balance} userLevel={level} levelName={levelName} />
+                  <PlanActivateForm plan={p} balance={user.balance} />
                 </div>
               </div>
             );
@@ -146,7 +149,7 @@ export default async function PlansPage({
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-sm font-semibold text-white">{a.plan_name}</p>
-                        <p className="font-mono text-[10px] text-slate-500">{featureName(a.feature_slug)}</p>
+                        <p className="font-mono text-[10px] text-slate-500">{featureName(a.feature_slug)} · {payoutFrequencyLabel(a.payout_frequency)}</p>
                       </div>
                       <span className={`badge ${statusColor(a.status)}`}>{a.status}</span>
                     </div>
@@ -197,7 +200,7 @@ export default async function PlansPage({
       </div>
 
       <p className="text-center text-xs text-slate-500">
-        Need a higher level? <Link href="/app/referrals" className="text-brand-bright hover:underline">Grow your referral network</Link> to unlock premium plans.
+        Levels never lock plans. <Link href="/app/referrals" className="text-brand-bright hover:underline">Complete loyalty missions</Link> to unlock levels and bonus rewards.
       </p>
     </div>
   );

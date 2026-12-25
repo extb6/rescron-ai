@@ -27,12 +27,12 @@ export default async function AdminPlansPage({
               min_amount::float8 AS min_amount, max_amount::float8 AS max_amount,
               fixed_amount::float8 AS fixed_amount, duration,
               daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
-              required_referral_level, icon, status
-       FROM plans ORDER BY feature_slug ASC, required_referral_level ASC, id ASC`,
+              unlock_level, payout_frequency, icon, status
+       FROM plans ORDER BY feature_slug ASC, unlock_level ASC, id ASC`,
     ),
     sql<BotValues>(
       `SELECT id, name, tagline, daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
-              min::float8 AS min, max::float8 AS max, duration, color, logo, required_referral_level
+              min::float8 AS min, max::float8 AS max, duration, color, logo, unlock_level
        FROM bots ORDER BY id ASC`,
     ),
     getReferralLevels(),
@@ -48,8 +48,8 @@ export default async function AdminPlansPage({
         <p className="eyebrow">Plan configuration</p>
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Plans &amp; AI Bots</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-400">
-          Configure min/max or fixed amounts, referral-level unlock requirements and custom icons for plans on every feature.
-          Email notifications are sent automatically when a plan is activated, earns returns or ends.
+          Configure amounts, payout frequency (daily, weekly or monthly), the loyalty level a plan unlocks automatically and custom icons.
+          Referral levels never lock plans — they are rewards users earn by activating plans or completing missions.
         </p>
       </div>
 
@@ -72,8 +72,8 @@ export default async function AdminPlansPage({
                   <tr className="border-b border-white/5 font-mono text-[10px] uppercase tracking-widest text-slate-500">
                     <th className="py-2.5 font-medium">Plan</th>
                     <th className="py-2.5 font-medium">Amount</th>
-                    <th className="py-2.5 font-medium">Cycle / Daily</th>
-                    <th className="py-2.5 font-medium">Unlock</th>
+                    <th className="py-2.5 font-medium">Cycle / Payout</th>
+                    <th className="py-2.5 font-medium">Unlocks</th>
                     <th className="py-2.5 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -93,8 +93,17 @@ export default async function AdminPlansPage({
                         {p.amount_type === "fixed" ? money(p.fixed_amount) : `${money(p.min_amount)} – ${money(p.max_amount)}`}
                         <span className="block font-sans text-[10px] text-slate-500">{p.amount_type}</span>
                       </td>
-                      <td className="py-3 font-mono text-slate-300">{p.duration}d · {p.daily_min}–{p.daily_max}%</td>
-                      <td className="py-3"><span className="badge border-brand/30 bg-brand/10 text-brand-bright">L{p.required_referral_level}</span></td>
+                      <td className="py-3 font-mono text-slate-300">
+                        {p.duration}d · {p.daily_min}–{p.daily_max}%
+                        <span className="block font-sans text-[10px] uppercase tracking-wider text-slate-500">{p.payout_frequency} payouts</span>
+                      </td>
+                      <td className="py-3">
+                        {p.unlock_level > 0 ? (
+                          <span className="badge border-neon-violet/30 bg-neon-violet/10 text-neon-violet">Unlocks L{p.unlock_level}</span>
+                        ) : (
+                          <span className="badge border-white/10 bg-white/5 text-slate-400">Open</span>
+                        )}
+                      </td>
                       <td className="py-3 text-right">
                         <div className="inline-flex gap-1">
                           <a href={`/admin/plans?tab=plans&edit=${p.id}`} className="rounded-lg border border-white/10 p-1.5 text-slate-400 hover:text-white" title="Edit plan"><Pencil className="h-3.5 w-3.5" /></a>
@@ -136,7 +145,7 @@ export default async function AdminPlansPage({
                     <div>
                       <p className="text-sm font-semibold text-white">{b.name}</p>
                       <p className="font-mono text-[10px] text-slate-500">
-                        {money(b.min)}–{money(b.max)} · {b.duration}d · {b.daily_min}–{b.daily_max}%/d · L{b.required_referral_level}
+                        {money(b.min)}–{money(b.max)} · {b.duration}d · {b.daily_min}–{b.daily_max}%/d · {b.unlock_level > 0 ? `Unlocks L${b.unlock_level}` : "Open"}
                       </p>
                     </div>
                   </div>

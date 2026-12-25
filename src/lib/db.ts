@@ -298,8 +298,22 @@ async function initSchema(): Promise<void> {
         name TEXT NOT NULL,
         min_referrals INTEGER NOT NULL DEFAULT 0,
         bonus_amount NUMERIC(16,2) NOT NULL DEFAULT 0,
+        bonus_name TEXT NOT NULL DEFAULT '',
         description TEXT NOT NULL DEFAULT '',
         status BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS loyalty_tasks (
+        id SERIAL PRIMARY KEY,
+        level INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        task_type TEXT NOT NULL DEFAULT 'trade_count',
+        target_value NUMERIC(16,2) NOT NULL DEFAULT 1,
+        status BOOLEAN NOT NULL DEFAULT TRUE,
+        sort INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
@@ -347,6 +361,8 @@ async function initSchema(): Promise<void> {
         daily_min NUMERIC(6,2) NOT NULL DEFAULT 0,
         daily_max NUMERIC(6,2) NOT NULL DEFAULT 0,
         required_referral_level INTEGER NOT NULL DEFAULT 0,
+        unlock_level INTEGER NOT NULL DEFAULT 0,
+        payout_frequency TEXT NOT NULL DEFAULT 'daily',
         icon TEXT NOT NULL DEFAULT '',
         status BOOLEAN NOT NULL DEFAULT TRUE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -359,9 +375,12 @@ async function initSchema(): Promise<void> {
         plan_id INTEGER NOT NULL REFERENCES plans(id),
         capital NUMERIC(16,2) NOT NULL,
         profit NUMERIC(16,2) NOT NULL DEFAULT 0,
+        pending_payout NUMERIC(16,2) NOT NULL DEFAULT 0,
         expires_at TIMESTAMPTZ NOT NULL,
         status TEXT NOT NULL DEFAULT 'active',
+        payout_frequency TEXT NOT NULL DEFAULT 'daily',
         last_accrued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        last_payout_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         ended_notified BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
@@ -439,6 +458,44 @@ async function initSchema(): Promise<void> {
     await client.query("ALTER TABLE bots ADD COLUMN IF NOT EXISTS required_referral_level INTEGER NOT NULL DEFAULT 0");
     await client.query("ALTER TABLE bot_activations ADD COLUMN IF NOT EXISTS ended_notified BOOLEAN NOT NULL DEFAULT FALSE");
 
+    // Loyalty level + plan payout enhancements.
+    const planCols = await client.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'plans' AND column_name IN ('unlock_level','payout_frequency')",
+    );
+    const existingPlanCols = new Set(planCols.rows.map((r) => r.column_name));
+    if (!existingPlanCols.has("unlock_level")) {
+      await client.query("ALTER TABLE plans ADD COLUMN unlock_level INTEGER NOT NULL DEFAULT 0");
+      await client.query("UPDATE plans SET unlock_level = required_referral_level WHERE required_referral_level > 0");
+    }
+    if (!existingPlanCols.has("payout_frequency")) {
+      await client.query("ALTER TABLE plans ADD COLUMN payout_frequency TEXT NOT NULL DEFAULT 'daily'");
+      await client.query(
+        "UPDATE plans SET payout_frequency = CASE WHEN name ILIKE '%elite%' THEN 'monthly' WHEN name ILIKE '%pro%' THEN 'weekly' ELSE 'daily' END",
+      );
+    }
+    const botCols = await client.query<{ column_name: string }>(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'bots' AND column_name = 'unlock_level'",
+    );
+    if (botCols.rowCount === 0) {
+      await client.query("ALTER TABLE bots ADD COLUMN unlock_level INTEGER NOT NULL DEFAULT 0");
+      await client.query("UPDATE bots SET unlock_level = required_referral_level WHERE required_referral_level > 0");
+    }
+    await client.query("ALTER TABLE plan_activations ADD COLUMN IF NOT EXISTS payout_frequency TEXT NOT NULL DEFAULT 'daily'");
+    await client.query("ALTER TABLE plan_activations ADD COLUMN IF NOT EXISTS pending_payout NUMERIC(16,2) NOT NULL DEFAULT 0");
+    await client.query("ALTER TABLE plan_activations ADD COLUMN IF NOT EXISTS last_payout_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
+    await client.query("ALTER TABLE referral_levels ADD COLUMN IF NOT EXISTS bonus_name TEXT NOT NULL DEFAULT ''");
+    await client.query(
+      `UPDATE referral_levels SET bonus_name = CASE level
+         WHEN 1 THEN 'First Spark Bonus'
+         WHEN 2 THEN 'Momentum Surge Bonus'
+         WHEN 3 THEN 'Vault Opener Bonus'
+         WHEN 4 THEN 'Power Player Bonus'
+         WHEN 5 THEN 'Legend Circle Bonus'
+         ELSE name || ' Loyalty Bonus' END
+       WHERE bonus_name = ''`,
+    );
+    await client.query("CREATE INDEX IF NOT EXISTS idx_loyalty_tasks_level ON loyalty_tasks(level, sort)");
+
     const botCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM bots");
     if (Number(botCount.rows[0].count) === 0) {
       for (const bot of DEFAULT_BOTS) {
@@ -513,17 +570,43 @@ async function initSchema(): Promise<void> {
     const levelCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM referral_levels");
     if (Number(levelCount.rows[0].count) === 0) {
       const levels = [
-        { level: 1, name: "Trailblazer", min_referrals: 1, bonus_amount: 10, description: "Kick off your referral network." },
-        { level: 2, name: "Builder", min_referrals: 3, bonus_amount: 35, description: "Grow your circle of traders." },
-        { level: 3, name: "Strategist", min_referrals: 5, bonus_amount: 75, description: "Unlock premium plan eligibility." },
-        { level: 4, name: "Partner", min_referrals: 10, bonus_amount: 200, description: "Scale your network and rewards." },
-        { level: 5, name: "Ambassador", min_referrals: 25, bonus_amount: 600, description: "Top-tier community leadership." },
+        { level: 1, name: "Trailblazer", min_referrals: 1, bonus_amount: 10, bonus_name: "First Spark Bonus", description: "Kick off your referral network." },
+        { level: 2, name: "Builder", min_referrals: 3, bonus_amount: 35, bonus_name: "Momentum Surge Bonus", description: "Grow your circle of traders." },
+        { level: 3, name: "Strategist", min_referrals: 5, bonus_amount: 75, bonus_name: "Vault Opener Bonus", description: "Unlock premium plan eligibility." },
+        { level: 4, name: "Partner", min_referrals: 10, bonus_amount: 200, bonus_name: "Power Player Bonus", description: "Scale your network and rewards." },
+        { level: 5, name: "Ambassador", min_referrals: 25, bonus_amount: 600, bonus_name: "Legend Circle Bonus", description: "Top-tier community leadership." },
       ];
       for (const l of levels) {
         await client.query(
-          `INSERT INTO referral_levels (level, name, min_referrals, bonus_amount, description)
-           VALUES ($1,$2,$3,$4,$5) ON CONFLICT (level) DO NOTHING`,
-          [l.level, l.name, l.min_referrals, l.bonus_amount, l.description],
+          `INSERT INTO referral_levels (level, name, min_referrals, bonus_amount, bonus_name, description)
+           VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (level) DO NOTHING`,
+          [l.level, l.name, l.min_referrals, l.bonus_amount, l.bonus_name, l.description],
+        );
+      }
+    }
+
+    const taskCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM loyalty_tasks");
+    if (Number(taskCount.rows[0].count) === 0) {
+      const tasks = [
+        { level: 1, title: "First Blood Deposit", description: "Complete your first deposit to light up your account.", task_type: "deposit_count", target_value: 1, sort: 0 },
+        { level: 1, title: "Test the Tape", description: "Open your first market position.", task_type: "trade_count", target_value: 1, sort: 1 },
+        { level: 2, title: "Put a Plan to Work", description: "Activate any feature plan.", task_type: "plan_count", target_value: 1, sort: 0 },
+        { level: 2, title: "Triple Threat", description: "Open 3 market positions.", task_type: "trade_count", target_value: 3, sort: 1 },
+        { level: 3, title: "Half-K Stack", description: "Fund $500 in completed deposits.", task_type: "deposit_total", target_value: 500, sort: 0 },
+        { level: 3, title: "Wake the Portfolio", description: "Activate an AI portfolio.", task_type: "bot_count", target_value: 1, sort: 1 },
+        { level: 3, title: "Market Reps", description: "Open 8 market positions.", task_type: "trade_count", target_value: 8, sort: 2 },
+        { level: 4, title: "Two-K War Chest", description: "Fund $2,000 in completed deposits.", task_type: "deposit_total", target_value: 2000, sort: 0 },
+        { level: 4, title: "Double Down", description: "Activate 2 feature plans.", task_type: "plan_count", target_value: 2, sort: 1 },
+        { level: 4, title: "Squad Builder", description: "Invite 2 traders who join with your link.", task_type: "referral_count", target_value: 2, sort: 2 },
+        { level: 5, title: "Ten-K Treasury", description: "Fund $10,000 in completed deposits.", task_type: "deposit_total", target_value: 10000, sort: 0 },
+        { level: 5, title: "Veteran Trader", description: "Open 25 market positions.", task_type: "trade_count", target_value: 25, sort: 1 },
+        { level: 5, title: "Bot Fleet", description: "Activate 3 AI portfolios.", task_type: "bot_count", target_value: 3, sort: 2 },
+      ];
+      for (const t of tasks) {
+        await client.query(
+          `INSERT INTO loyalty_tasks (level, title, description, task_type, target_value, sort)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [t.level, t.title, t.description, t.task_type, t.target_value, t.sort],
         );
       }
     }
@@ -548,27 +631,28 @@ async function initSchema(): Promise<void> {
     if (Number(planCount.rows[0].count) === 0) {
       for (const f of FEATURES) {
         const tiers = [
-          { suffix: "Starter", amount_type: "range", min_amount: 100, max_amount: 999, fixed_amount: 0, daily_min: 1.2, daily_max: 2.4, required_referral_level: 0 },
-          { suffix: "Pro", amount_type: "fixed", min_amount: 0, max_amount: 0, fixed_amount: 1500, daily_min: 2.0, daily_max: 3.6, required_referral_level: 1 },
-          { suffix: "Elite", amount_type: "range", min_amount: 5000, max_amount: 25000, fixed_amount: 0, daily_min: 3.0, daily_max: 5.2, required_referral_level: 2 },
+          { suffix: "Starter", amount_type: "range", min_amount: 100, max_amount: 999, fixed_amount: 0, daily_min: 1.2, daily_max: 2.4, unlock_level: 0, payout_frequency: "daily" },
+          { suffix: "Pro", amount_type: "fixed", min_amount: 0, max_amount: 0, fixed_amount: 1500, daily_min: 2.0, daily_max: 3.6, unlock_level: 1, payout_frequency: "weekly" },
+          { suffix: "Elite", amount_type: "range", min_amount: 5000, max_amount: 25000, fixed_amount: 0, daily_min: 3.0, daily_max: 5.2, unlock_level: 2, payout_frequency: "monthly" },
         ];
         for (const t of tiers) {
           await client.query(
             `INSERT INTO plans (feature_slug, name, tagline, description, amount_type, min_amount, max_amount, fixed_amount,
-                                duration, daily_min, daily_max, required_referral_level, icon)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,30,$9,$10,$11,'')`,
+                                duration, daily_min, daily_max, required_referral_level, unlock_level, payout_frequency, icon)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,30,$9,$10,0,$11,$12,'')`,
             [
               f.slug,
               `${f.name} ${t.suffix}`,
               `${t.amount_type === "fixed" ? "Fixed allocation" : "Flexible allocation"} · ${f.badge}`,
-              `Dedicated ${f.name.toLowerCase()} allocation with daily returns credited to your available balance and full capital returned at cycle end.`,
+              `Dedicated ${f.name.toLowerCase()} allocation with returns paid out on the plan schedule and full capital returned at cycle end.`,
               t.amount_type,
               t.min_amount,
               t.max_amount,
               t.fixed_amount,
               t.daily_min,
               t.daily_max,
-              t.required_referral_level,
+              t.unlock_level,
+              t.payout_frequency,
             ],
           );
         }

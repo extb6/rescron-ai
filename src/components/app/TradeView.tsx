@@ -98,16 +98,6 @@ export async function TradeView({ initialSymbol, initialCategory }: { initialSym
   return (
     <div className="space-y-6">
       {(!controls.trading_enabled || controls.maintenance_mode) && <PausedNotice feature="New orders" />}
-      <div>
-        <p className="eyebrow">Trading terminal</p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
-          Trade <span className="neon-text">every market</span>
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-slate-400">
-          Stocks, ETFs, bonds, commodities, crypto, forex and futures — long or short with isolated margin.
-          Fees are {numSetting(settings, "trade_fee_pct", 0.05).toFixed(2)}% of notional per side.
-        </p>
-      </div>
 
       <TradeTerminal
         initialSymbol={initialSymbol}

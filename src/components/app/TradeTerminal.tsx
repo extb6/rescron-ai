@@ -241,6 +241,83 @@ export function TradeTerminal({
 
   return (
     <div className="space-y-5">
+      {/* Chart — first section */}
+      <div className="neon-card flex flex-col p-0">
+        {selected ? (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] p-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-10 w-10 items-center justify-center rounded-xl font-mono text-xs font-bold"
+                  style={{ background: `${selected.color}1a`, color: selected.color }}
+                >
+                  {selected.badge.slice(0, 2)}
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-semibold text-white">{selected.symbol}</h2>
+                    <span className="badge border-white/10 bg-white/[0.03] text-[9px] text-slate-400">
+                      {selected.category}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-500">{selected.name}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="num font-mono text-2xl font-bold tracking-tight text-white">
+                  {fmtPrice(selectedPrice, selected.decimals)}
+                </p>
+                <p className={`num mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-semibold ${selectedChange >= 0 ? "text-up" : "text-down"}`}>
+                  {selectedChange >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                  {selectedChange >= 0 ? "+" : ""}
+                  {selectedChange.toFixed(2)}% · 24h
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+              <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
+                {RANGES.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setRange(key)}
+                    className={`rounded-lg px-3 py-1.5 font-mono text-[11px] font-semibold transition ${
+                      range === key ? "bg-brand/20 text-white" : "text-slate-500 hover:text-slate-200"
+                    }`}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                <span>{selected.product}</span>
+                <span className="text-brand-bright">Max {maxLev}x</span>
+              </div>
+            </div>
+            <div className="relative flex-1 px-2 pb-3 pt-2">
+              {chart.loading && chart.data.length === 0 ? (
+                <div className="flex h-[340px] items-center justify-center text-slate-600">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </div>
+              ) : (
+                <PriceChart
+                  data={chart.data}
+                  positive={chart.positive}
+                  decimals={selected.decimals}
+                  height={280}
+                  kind="price"
+                />
+              )}
+              <span className="pointer-events-none absolute bottom-4 right-4 font-mono text-[9px] uppercase tracking-widest text-slate-600">
+                Simulated feed
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="flex h-72 items-center justify-center text-sm text-slate-500">No markets available.</div>
+        )}
+      </div>
+
       {/* Account strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -264,8 +341,8 @@ export function TradeTerminal({
         ))}
       </div>
 
-      {/* Terminal */}
-      <div className="grid gap-4 xl:grid-cols-[270px_minmax(0,1fr)_330px]">
+      {/* Markets & order ticket */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Market list */}
         <div className="neon-card flex max-h-[560px] flex-col overflow-hidden p-0">
           <div className="border-b border-white/[0.06] p-3">
@@ -341,84 +418,6 @@ export function TradeTerminal({
             })}
           </div>
         </div>
-
-        {/* Chart */}
-        <div className="neon-card flex flex-col p-0">
-          {selected ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] p-4">
-                <div className="flex items-center gap-3">
-                  <span
-                    className="flex h-10 w-10 items-center justify-center rounded-xl font-mono text-xs font-bold"
-                    style={{ background: `${selected.color}1a`, color: selected.color }}
-                  >
-                    {selected.badge.slice(0, 2)}
-                  </span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base font-semibold text-white">{selected.symbol}</h2>
-                      <span className="badge border-white/10 bg-white/[0.03] text-[9px] text-slate-400">
-                        {selected.category}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-500">{selected.name}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="num font-mono text-2xl font-bold tracking-tight text-white">
-                    {fmtPrice(selectedPrice, selected.decimals)}
-                  </p>
-                  <p className={`num mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-semibold ${selectedChange >= 0 ? "text-up" : "text-down"}`}>
-                    {selectedChange >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                    {selectedChange >= 0 ? "+" : ""}
-                    {selectedChange.toFixed(2)}% · 24h
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
-                <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
-                  {RANGES.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setRange(key)}
-                      className={`rounded-lg px-3 py-1.5 font-mono text-[11px] font-semibold transition ${
-                        range === key ? "bg-brand/20 text-white" : "text-slate-500 hover:text-slate-200"
-                      }`}
-                    >
-                      {key}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">
-                  <span>{selected.product}</span>
-                  <span className="text-brand-bright">Max {maxLev}x</span>
-                </div>
-              </div>
-              <div className="relative flex-1 px-2 pb-3 pt-2">
-                {chart.loading && chart.data.length === 0 ? (
-                  <div className="flex h-[280px] items-center justify-center text-slate-600">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  </div>
-                ) : (
-                  <PriceChart
-                    data={chart.data}
-                    positive={chart.positive}
-                    decimals={selected.decimals}
-                    height={280}
-                    kind="price"
-                  />
-                )}
-                <span className="pointer-events-none absolute bottom-4 right-4 font-mono text-[9px] uppercase tracking-widest text-slate-600">
-                  Simulated feed
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="flex h-72 items-center justify-center text-sm text-slate-500">No markets available.</div>
-          )}
-        </div>
-
         {/* Order ticket */}
         <div className="neon-card p-4">
           <div className="flex items-center justify-between">

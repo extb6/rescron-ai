@@ -156,7 +156,7 @@ export default async function DashboardPage() {
           ))}
         </div>
         <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-slate-400">
-          <Clock className="h-4 w-4 shrink-0 text-neon-amber" /> Next payout accrues automatically every 24h.
+          <Clock className="h-4 w-4 shrink-0 text-neon-amber" /> Payouts land automatically — daily, weekly or monthly depending on each plan.
         </div>
       </Panel>
 

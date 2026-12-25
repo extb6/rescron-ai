@@ -28,7 +28,7 @@ export type Bot = {
   status: boolean;
   color: string;
   logo: string;
-  required_referral_level?: number;
+  unlock_level?: number;
 };
 
 export type Activation = {

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
-import { Check, Gift, Lock, Share2, Trophy, Users, Wallet } from "lucide-react";
+import { Check, Gift, ListChecks, Lock, Share2, Sparkles, Trophy, Users, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getControls } from "@/lib/controls";
 import { getSettings } from "@/lib/settings";
@@ -9,6 +9,7 @@ import { sql } from "@/lib/db";
 import { money, statusLabel } from "@/lib/format";
 import { CopyButton } from "@/components/app/CopyButton";
 import { getBonusSummary, getUserReferralLevel } from "@/lib/bonuses";
+import { getTaskBoard, syncTaskUnlocks } from "@/lib/loyalty";
 import { settleBonusesFormAction, syncReferralLevelAction } from "@/app/actions/rewards";
 import { SubmitButton } from "@/components/app/SubmitButton";
 
@@ -27,16 +28,19 @@ export default async function ReferralsPage() {
   const proto = h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const link = `${proto}://${host}/register?ref=${user.referral_code}`;
 
-  const [allUsers, rewardsRes, levelInfo, summary] = await Promise.all([
+  // Auto-unlock any loyalty level whose missions are complete.
+  await syncTaskUnlocks(user.id).catch(() => {});
+  const [allUsers, rewardsRes, levelInfo, summary, taskBoard] = await Promise.all([
     sql<Member>("SELECT id, name, username, referral_code, referred_by FROM users ORDER BY id ASC"),
     sql<Reward>(
       `SELECT id, title, description, amount::float8 AS amount, status
-       FROM bonus_rewards WHERE user_id = $1 AND category = 'referral'
+       FROM bonus_rewards WHERE user_id = $1 AND category IN ('referral','level')
        ORDER BY CASE WHEN status = 'available' THEN 0 ELSE 1 END, id DESC`,
       [user.id],
     ),
     getUserReferralLevel(user.id),
     getBonusSummary(user.id),
+    getTaskBoard(user.id),
   ]);
 
   const direct = allUsers.rows.filter((u) => u.referred_by === user.id);
@@ -103,7 +107,7 @@ export default async function ReferralsPage() {
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {levelInfo.levels.map((l) => {
-              const unlocked = levelInfo.count >= l.min_referrals;
+              const unlocked = levelInfo.level >= l.level;
               return (
                 <div
                   key={l.id}
@@ -114,8 +118,9 @@ export default async function ReferralsPage() {
                     {unlocked ? <Check className="h-3.5 w-3.5 text-neon-lime" /> : <Lock className="h-3.5 w-3.5 text-slate-500" />}
                   </div>
                   <p className="mt-1 text-sm font-semibold text-white">{l.name}</p>
-                  <p className="mt-1 font-mono text-[11px] text-slate-400">{l.min_referrals}+ referrals</p>
-                  <p className="mt-2 font-mono text-sm font-bold text-neon-lime">{money(l.bonus_amount)}</p>
+                  <p className="mt-1 font-mono text-[11px] text-slate-400">{l.min_referrals}+ referrals · or missions / plan unlock</p>
+                  <p className="mt-2 text-[11px] font-semibold text-neon-violet">{l.bonus_name || `${l.name} level bonus`}</p>
+                  <p className="font-mono text-sm font-bold text-neon-lime">{money(l.bonus_amount)}</p>
                   {l.description && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">{l.description}</p>}
                 </div>
               );
@@ -123,6 +128,80 @@ export default async function ReferralsPage() {
           </div>
         </div>
       </div>
+
+      {taskBoard.length > 0 && (
+        <section className="neon-card">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                <ListChecks className="h-4 w-4 text-neon-cyan" /> Loyalty missions
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Complete every mission on a level to unlock it and claim its loyalty bonus. Higher levels bring tougher missions.
+              </p>
+            </div>
+            <span className="badge border-neon-violet/30 bg-neon-violet/10 text-[10px] text-neon-violet">
+              <Sparkles className="mr-1 inline h-3 w-3" /> Plans can also unlock levels instantly
+            </span>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {taskBoard.map((board) => {
+              const meta = levelInfo.levels.find((l) => l.level === board.level);
+              const unlocked = levelInfo.level >= board.level;
+              const bonusName = meta?.bonus_name || (meta ? `${meta.name} level bonus` : "");
+              return (
+                <div
+                  key={board.level}
+                  className={`rounded-2xl border p-4 ${
+                    unlocked
+                      ? "border-neon-lime/30 bg-neon-lime/[0.05]"
+                      : board.completed
+                        ? "border-neon-violet/30 bg-neon-violet/[0.05]"
+                        : "border-white/10 bg-black/30"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-[11px] font-bold text-white">LEVEL {board.level}{meta ? ` · ${meta.name}` : ""}</p>
+                      {bonusName && (
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-neon-violet">
+                          <Gift className="h-3.5 w-3.5" /> {bonusName}
+                          {meta && meta.bonus_amount > 0 && <span className="font-mono text-neon-lime">+{money(meta.bonus_amount)}</span>}
+                        </p>
+                      )}
+                    </div>
+                    <span className={`badge shrink-0 ${unlocked ? "border-neon-lime/30 bg-neon-lime/10 text-neon-lime" : board.completed ? "border-neon-violet/30 bg-neon-violet/10 text-neon-violet" : "border-white/10 bg-white/5 text-slate-400"}`}>
+                      {unlocked ? "Unlocked" : board.completed ? "Ready" : "In progress"}
+                    </span>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {board.tasks.map((t) => (
+                      <div key={t.id}>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`text-[11px] font-medium ${t.completed ? "text-neon-lime" : "text-slate-200"}`}>
+                            {t.completed && <Check className="mr-1 inline h-3 w-3" />}
+                            {t.title}
+                          </p>
+                          <span className="shrink-0 font-mono text-[10px] text-slate-500">
+                            {t.valueLabel} / {t.targetLabel}
+                          </span>
+                        </div>
+                        {t.description && <p className="mt-0.5 text-[10px] text-slate-500">{t.description}</p>}
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className={`h-full rounded-full ${t.completed ? "bg-neon-lime" : "bg-gradient-to-r from-brand to-neon-violet"}`}
+                            style={{ width: `${t.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)]">
         <section className="neon-card">

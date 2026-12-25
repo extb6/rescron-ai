@@ -64,7 +64,7 @@ export default async function AdminPage() {
     ),
     sql<BotType>(
       `SELECT id, name, slug, tagline, daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
-              min::float8 AS min, max::float8 AS max, duration, duration_type, status, color, logo
+              min::float8 AS min, max::float8 AS max, duration, duration_type, status, color, logo, unlock_level
        FROM bots ORDER BY id ASC`,
     ),
     getReferralLevels(),
@@ -286,7 +286,13 @@ export default async function AdminPage() {
                     <td className="py-3 font-mono text-xs text-neon-cyan">{b.daily_min}–{b.daily_max}%</td>
                     <td className="py-3 font-mono text-xs text-slate-300">{money(b.min, { compact: true })}–{money(b.max, { compact: true })}</td>
                     <td className="py-3 font-mono text-xs text-slate-400">{b.duration}d</td>
-                    <td className="py-3"><span className="badge border-brand/30 bg-brand/10 text-brand-bright">L{(b as BotType & { required_referral_level?: number }).required_referral_level ?? 0}</span></td>
+                    <td className="py-3">
+                      {(b.unlock_level ?? 0) > 0 ? (
+                        <span className="badge border-neon-violet/30 bg-neon-violet/10 text-neon-violet">Unlocks L{b.unlock_level}</span>
+                      ) : (
+                        <span className="badge border-white/10 bg-white/5 text-slate-400">Open</span>
+                      )}
+                    </td>
                     <td className="py-3 text-right">
                       <form action={toggleBotAction}>
                         <input type="hidden" name="id" value={b.id} />

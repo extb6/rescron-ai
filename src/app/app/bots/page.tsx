@@ -5,7 +5,6 @@ import { PausedNotice } from "@/components/app/PausedNotice";
 import { sql } from "@/lib/db";
 import { money, pct, statusColor } from "@/lib/format";
 import { daysRemaining, progressPct } from "@/lib/profit";
-import { getUserReferralLevel } from "@/lib/bonuses";
 import { ActivateBotForm } from "@/components/app/ActivateBotForm";
 import type { Bot, Activation } from "@/lib/types";
 import { StatTile } from "@/components/ui/DashboardUI";
@@ -17,11 +16,11 @@ export default async function BotsPage() {
   const user = await requireUser();
   const controls = await getControls();
 
-  const [botsRes, actsRes, histRes, levelInfo] = await Promise.all([
+  const [botsRes, actsRes, histRes] = await Promise.all([
     sql<Bot>(
       `SELECT id, name, slug, tagline, daily_min::float8 AS daily_min, daily_max::float8 AS daily_max,
               min::float8 AS min, max::float8 AS max, duration, duration_type, status, color, logo,
-              required_referral_level
+              unlock_level
        FROM bots WHERE status = TRUE ORDER BY id ASC`,
     ),
     sql<Activation>(
@@ -38,7 +37,6 @@ export default async function BotsPage() {
        WHERE h.user_id = $1 ORDER BY h.id DESC LIMIT 12`,
       [user.id],
     ),
-    getUserReferralLevel(user.id),
   ]);
 
   const bots = botsRes.rows;
@@ -73,7 +71,7 @@ export default async function BotsPage() {
                   <div>
                     <h2 className="font-semibold text-white">{bot.name}</h2>
                     <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-                      {bot.duration} {bot.duration_type} · L{bot.required_referral_level ?? 0}
+                      {bot.duration} {bot.duration_type} · {(bot.unlock_level ?? 0) > 0 ? `Unlocks L${bot.unlock_level}` : "Open to all"}
                     </p>
                   </div>
                 </div>
@@ -89,7 +87,7 @@ export default async function BotsPage() {
                 <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> Daily profit credited automatically</li>
                 <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-neon-lime" /> Full capital returned at cycle end</li>
               </ul>
-              <ActivateBotForm bot={bot} balance={user.balance} userLevel={levelInfo.current?.level ?? 0} />
+              <ActivateBotForm bot={bot} balance={user.balance} />
             </div>
           );
         })}

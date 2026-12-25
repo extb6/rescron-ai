@@ -23,8 +23,11 @@ type PlanRow = {
   user_id: number;
   capital: number;
   profit: number;
+  pending_payout: number;
   expires_at: string;
   last_accrued_at: string;
+  last_payout_at: string;
+  payout_frequency: string;
   status: string;
   plan_id: number;
   plan_name: string;
@@ -61,7 +64,8 @@ export async function accrueUser(userId: number): Promise<void> {
     ),
     sql<PlanRow>(
       `SELECT a.id, a.user_id, a.capital::float8 AS capital, a.profit::float8 AS profit,
-              a.expires_at, a.last_accrued_at, a.status, a.plan_id,
+              a.pending_payout::float8 AS pending_payout, a.expires_at, a.last_accrued_at,
+              a.last_payout_at, a.payout_frequency, a.status, a.plan_id,
               p.name AS plan_name, p.feature_slug, p.daily_min::float8 AS daily_min, p.daily_max::float8 AS daily_max
        FROM plan_activations a
        JOIN plans p ON p.id = a.plan_id
@@ -171,7 +175,8 @@ export async function accrueUser(userId: number): Promise<void> {
     await withTransaction(async (client) => {
       const locked = await client.query<PlanRow>(
         `SELECT a.id, a.user_id, a.capital::float8 AS capital, a.profit::float8 AS profit,
-                a.expires_at, a.last_accrued_at, a.status, a.plan_id,
+                a.pending_payout::float8 AS pending_payout, a.expires_at, a.last_accrued_at,
+                a.last_payout_at, a.payout_frequency, a.status, a.plan_id,
                 p.name AS plan_name, p.feature_slug, p.daily_min::float8 AS daily_min, p.daily_max::float8 AS daily_max
          FROM plan_activations a JOIN plans p ON p.id = a.plan_id
          WHERE a.id = $1 FOR UPDATE`,
@@ -203,23 +208,57 @@ export async function accrueUser(userId: number): Promise<void> {
       const completed = now >= actExpires;
       const newLast = new Date(actLast + stepDays * DAY_MS);
       const newProfit = act.profit + totalProfit;
+      const freq = act.payout_frequency === "weekly" ? "weekly" : act.payout_frequency === "monthly" ? "monthly" : "daily";
+      const intervalDays = freq === "weekly" ? 7 : freq === "monthly" ? 30 : 1;
+      const freqLabel = freq === "weekly" ? "Weekly" : freq === "monthly" ? "Monthly" : "Daily";
+      const lastPayout = new Date(act.last_payout_at).getTime();
+      const payoutDue = completed || now >= lastPayout + intervalDays * DAY_MS;
+      const pending = act.pending_payout + totalProfit;
+      const payoutAmount = payoutDue ? pending : 0;
+      const credit = payoutAmount + (completed ? act.capital : 0);
+      const remainingPending = completed ? 0 : Math.max(0, pending - payoutAmount);
+
+      let newLastPayout = act.last_payout_at;
+      if (payoutDue) {
+        if (completed) {
+          newLastPayout = new Date(now).toISOString();
+        } else {
+          const periods = Math.max(1, Math.floor((Math.min(now, actExpires) - lastPayout) / (intervalDays * DAY_MS)));
+          newLastPayout = new Date(lastPayout + periods * intervalDays * DAY_MS).toISOString();
+        }
+      }
 
       await client.query(
         `UPDATE plan_activations
-         SET profit = $1, last_accrued_at = $2, status = $3, ended_notified = $4
-         WHERE id = $5`,
-        [newProfit.toFixed(2), newLast.toISOString(), completed ? "completed" : "active", completed, act.id],
+         SET profit = $1, pending_payout = $2, last_accrued_at = $3, last_payout_at = $4,
+             status = $5, ended_notified = $6
+         WHERE id = $7`,
+        [
+          newProfit.toFixed(2),
+          remainingPending.toFixed(2),
+          newLast.toISOString(),
+          newLastPayout,
+          completed ? "completed" : "active",
+          completed,
+          act.id,
+        ],
       );
-      await client.query("UPDATE users SET balance = balance + $1 WHERE id = $2", [
-        (totalProfit + (completed ? act.capital : 0)).toFixed(2),
-        act.user_id,
-      ]);
+
+      if (credit > 0) {
+        await client.query("UPDATE users SET balance = balance + $1 WHERE id = $2", [
+          credit.toFixed(2),
+          act.user_id,
+        ]);
+      }
+
       const avgPct = totalPct / stepDays;
-      await client.query(
-        `INSERT INTO transactions (user_id, type, amount, description)
-         VALUES ($1,'credit',$2,$3)`,
-        [act.user_id, totalProfit.toFixed(2), `Daily earnings — ${act.plan_name} (${avgPct.toFixed(2)}% × ${stepDays}d)`],
-      );
+      if (payoutAmount > 0) {
+        await client.query(
+          `INSERT INTO transactions (user_id, type, amount, description)
+           VALUES ($1,'credit',$2,$3)`,
+          [act.user_id, payoutAmount.toFixed(2), `${freqLabel} earnings — ${act.plan_name} (${avgPct.toFixed(2)}% × ${stepDays}d)`],
+        );
+      }
       if (completed) {
         await client.query(
           `INSERT INTO transactions (user_id, type, amount, description)
@@ -227,20 +266,24 @@ export async function accrueUser(userId: number): Promise<void> {
           [act.user_id, act.capital.toFixed(2), `Capital returned — ${act.plan_name}`],
         );
       }
-      noteRef.value = {
-        userId: act.user_id,
-        event: completed ? "plan_ended" : "plan_earnings",
-        title: completed ? `${act.plan_name} cycle completed` : `Earnings from ${act.plan_name}`,
-        body: completed
-          ? `Earned ${money(totalProfit)} and your ${money(act.capital)} capital has been returned to your balance.`
-          : `${money(totalProfit)} (${avgPct.toFixed(2)}%) was credited to your balance.`,
-        details: [
-          { label: "Plan", value: act.plan_name },
-          { label: "Earnings", value: money(totalProfit) },
-          ...(completed ? [{ label: "Capital returned", value: money(act.capital) }] : []),
-        ],
-        link: "/app/plans",
-      };
+
+      if (payoutDue) {
+        noteRef.value = {
+          userId: act.user_id,
+          event: completed ? "plan_ended" : "plan_earnings",
+          title: completed ? `${act.plan_name} cycle completed` : `${freqLabel} earnings from ${act.plan_name}`,
+          body: completed
+            ? `Earned ${money(newProfit)} and your ${money(act.capital)} capital has been returned to your balance.`
+            : `${money(payoutAmount)} (${avgPct.toFixed(2)}%) was credited to your balance on the ${freq} payout schedule.`,
+          details: [
+            { label: "Plan", value: act.plan_name },
+            { label: "Earnings", value: money(payoutAmount) },
+            { label: "Payout schedule", value: freqLabel },
+            ...(completed ? [{ label: "Capital returned", value: money(act.capital) }] : []),
+          ],
+          link: "/app/plans",
+        };
+      }
     });
     if (noteRef.value) notices.push(noteRef.value);
   }
@@ -266,7 +309,7 @@ export async function sweepEndedActivations(): Promise<void> {
   const bots = await sql<{ id: number; user_id: number; capital: string; profit: string; name: string }>(
     `SELECT a.id, a.user_id, a.capital::text, a.profit::text, b.name
      FROM bot_activations a JOIN bots b ON b.id = a.bot_id
-     WHERE a.expires_at <= NOW() AND a.ended_notified = FALSE`,
+     WHERE a.status = 'completed' AND a.ended_notified = FALSE`,
   );
   for (const b of bots.rows) {
     await sql("UPDATE bot_activations SET status = 'completed', ended_notified = TRUE WHERE id = $1", [b.id]);
@@ -289,7 +332,7 @@ export async function sweepEndedActivations(): Promise<void> {
   const plans = await sql<{ id: number; user_id: number; capital: string; profit: string; name: string }>(
     `SELECT a.id, a.user_id, a.capital::text, a.profit::text, p.name
      FROM plan_activations a JOIN plans p ON p.id = a.plan_id
-     WHERE a.expires_at <= NOW() AND a.ended_notified = FALSE`,
+     WHERE a.status = 'completed' AND a.ended_notified = FALSE`,
   );
   for (const p of plans.rows) {
     await sql("UPDATE plan_activations SET status = 'completed', ended_notified = TRUE WHERE id = $1", [p.id]);
@@ -312,7 +355,8 @@ export async function sweepEndedActivations(): Promise<void> {
 }
 
 export async function accrueAll(): Promise<number> {
-  await sweepEndedActivations();
+  // Accrue first so expired activations receive their final profit and capital
+  // before the end-of-cycle sweep notifies users.
   const res = await sql<{ user_id: number }>(
     `SELECT DISTINCT user_id FROM (
        SELECT user_id FROM bot_activations WHERE status = 'active'
@@ -323,6 +367,7 @@ export async function accrueAll(): Promise<number> {
   for (const row of res.rows) {
     await accrueUser(row.user_id);
   }
+  await sweepEndedActivations();
   return res.rows.length;
 }
 

@@ -8,6 +8,7 @@ export type ReferralLevel = {
   name: string;
   min_referrals: number;
   bonus_amount: number;
+  bonus_name: string;
   description: string;
   status: boolean;
 };
@@ -43,7 +44,7 @@ export type BonusReward = {
 export async function getReferralLevels(): Promise<ReferralLevel[]> {
   const res = await sql<ReferralLevel>(
     `SELECT id, level, name, min_referrals, bonus_amount::float8 AS bonus_amount,
-            description, status
+            bonus_name, description, status
      FROM referral_levels ORDER BY level ASC`,
   );
   return res.rows;
@@ -64,72 +65,128 @@ export async function getUserReferralCount(userId: number): Promise<number> {
   return Number(res.rows[0]?.count ?? 0);
 }
 
+export type UnlockSource = "plan" | "bot" | "task" | "referral" | "admin";
+
+const SOURCE_LABEL: Record<UnlockSource, string> = {
+  plan: "Activating a plan",
+  bot: "Activating an AI portfolio",
+  task: "Completing loyalty missions",
+  referral: "Growing your referral network",
+  admin: "An administrator reward",
+};
+
 export async function getUserReferralLevel(userId: number) {
   const levels = (await getReferralLevels()).filter((l) => l.status);
-  const count = await getUserReferralCount(userId);
-  let current: ReferralLevel | null = null;
-  for (const l of levels) {
-    if (count >= l.min_referrals) current = l;
-  }
-  const next = levels.find((l) => count < l.min_referrals) ?? null;
+  const [count, userRes] = await Promise.all([
+    getUserReferralCount(userId),
+    sql<{ referral_level: number }>("SELECT referral_level FROM users WHERE id = $1", [userId]),
+  ]);
+  const stored = userRes.rows[0]?.referral_level ?? 0;
+  const current = [...levels].reverse().find((l) => l.level <= stored) ?? null;
+  const next = levels.find((l) => l.level > stored) ?? null;
   return { count, level: current?.level ?? 0, current, next, levels };
 }
 
-/** Recompute a user's referral level and award the level-up bonus once. */
-export async function syncReferralLevel(userId: number): Promise<ReferralLevel | null> {
-  const info = await getUserReferralLevel(userId);
-  if (!info.current) return null;
-  const target = info.current;
+/**
+ * Grants every active loyalty level up to `targetLevel`, awarding each level's
+ * loyalty bonus once. Levels never lock plans — they are unlocked by activating
+ * plans, activating AI portfolios, completing tasks or growing referrals.
+ */
+export async function unlockReferralLevel(
+  userId: number,
+  targetLevel: number,
+  source: UnlockSource,
+): Promise<{ raised: boolean; level: number; unlocked: ReferralLevel[]; bonusTotal: number } | null> {
+  if (targetLevel <= 0) return null;
+  const levels = (await getReferralLevels())
+    .filter((l) => l.status && l.level <= targetLevel)
+    .sort((a, b) => a.level - b.level);
+  if (levels.length === 0) return null;
 
-  const changed = await sql<{ level: number; name: string; email: string }>(
-    `UPDATE users SET referral_level = $1
-     WHERE id = $2 AND referral_level < $1
-     RETURNING referral_level AS level, name, email`,
-    [target.level, userId],
-  );
-  const row = changed.rows[0];
-  if (!row) return null;
-
-  const existing = await sql<{ id: number }>(
-    "SELECT id FROM bonus_rewards WHERE user_id = $1 AND reference = $2 LIMIT 1",
-    [userId, `LEVEL-${target.level}`],
-  );
-  if (existing.rowCount === 0 && target.bonus_amount > 0) {
-    await sql(
-      `INSERT INTO bonus_rewards (user_id, category, feature_slug, title, description, amount, status, reference)
-       VALUES ($1,'level','referrals',$2,$3,$4,'available',$5)`,
-      [
-        userId,
-        `${target.name} level bonus`,
-        `Unlocked at ${target.min_referrals} referrals`,
-        target.bonus_amount.toFixed(2),
-        `LEVEL-${target.level}`,
-      ],
+  const top = levels[levels.length - 1];
+  const outcome = await withTransaction(async (client) => {
+    const userRes = await client.query<{ referral_level: number }>(
+      "SELECT referral_level FROM users WHERE id = $1 FOR UPDATE",
+      [userId],
     );
-    await sql("UPDATE users SET bonus_balance = bonus_balance + $1 WHERE id = $2", [
-      target.bonus_amount.toFixed(2),
-      userId,
-    ]);
+    const user = userRes.rows[0];
+    if (!user) return null;
+
+    const unlocked: ReferralLevel[] = [];
+    let bonusTotal = 0;
+
+    for (const level of levels) {
+      const existing = await client.query(
+        "SELECT id FROM bonus_rewards WHERE user_id = $1 AND reference = $2 LIMIT 1",
+        [userId, `LEVEL-${level.level}`],
+      );
+      if (existing.rowCount && existing.rowCount > 0) continue;
+
+      const title = level.bonus_name?.trim() || `${level.name} level bonus`;
+      const description = `${SOURCE_LABEL[source]} · Level ${level.level} loyalty reward`;
+      if (level.bonus_amount > 0) {
+        await client.query(
+          `INSERT INTO bonus_rewards (user_id, category, feature_slug, title, description, amount, status, reference)
+           VALUES ($1,'level','loyalty',$2,$3,$4,'available',$5)`,
+          [userId, title, description, level.bonus_amount.toFixed(2), `LEVEL-${level.level}`],
+        );
+        await client.query("UPDATE users SET bonus_balance = bonus_balance + $1 WHERE id = $2", [
+          level.bonus_amount.toFixed(2),
+          userId,
+        ]);
+        bonusTotal += level.bonus_amount;
+      }
+      unlocked.push(level);
+    }
+
+    const raised = top.level > user.referral_level;
+    if (raised) {
+      await client.query("UPDATE users SET referral_level = $1 WHERE id = $2", [top.level, userId]);
+    }
+    return { raised, level: Math.max(top.level, user.referral_level), unlocked, bonusTotal };
+  });
+
+  if (!outcome) return null;
+
+  if (outcome.raised || outcome.unlocked.length > 0) {
+    const bonusName = top.bonus_name?.trim() || `${top.name} level bonus`;
+    const unlockedNames = outcome.unlocked.map((l) => l.bonus_name?.trim() || l.name);
+    await notifyUser(userId, {
+      kind: "bonus",
+      title: `Level ${top.level} unlocked — ${top.name}`,
+      body:
+        outcome.bonusTotal > 0
+          ? `${SOURCE_LABEL[source]} unlocked ${bonusName} and ${money(outcome.bonusTotal)} in loyalty rewards. Transfer them to your available balance anytime.`
+          : `${SOURCE_LABEL[source]} unlocked ${top.name} status.`,
+      link: "/app/referrals",
+      email: {
+        event: "referral_level",
+        headline: `Welcome to ${top.name}.`,
+        details: [
+          { label: "Level", value: `${top.level} · ${top.name}` },
+          { label: "Loyalty bonus", value: bonusName },
+          ...(outcome.bonusTotal > 0 ? [{ label: "Reward credited", value: money(outcome.bonusTotal) }] : []),
+          { label: "Unlocked via", value: SOURCE_LABEL[source] },
+          ...(unlockedNames.length > 1 ? [{ label: "Rewards earned", value: unlockedNames.join(", ") }] : []),
+        ],
+      },
+    });
   }
 
-  await notifyUser(userId, {
-    kind: "bonus",
-    title: `Referral level ${target.level} unlocked — ${target.name}`,
-    body: target.bonus_amount > 0
-      ? `You reached ${target.min_referrals} referrals and earned ${money(target.bonus_amount)} in bonus rewards. Transfer them to your available balance anytime.`
-      : `You reached ${target.min_referrals} referrals and unlocked ${target.name} status.`,
-    link: "/app/referrals",
-    email: {
-      event: "referral_level",
-      headline: `Welcome to ${target.name}.`,
-      details: [
-        { label: "Level", value: `${target.level} · ${target.name}` },
-        { label: "Referrals", value: String(target.min_referrals) },
-        ...(target.bonus_amount > 0 ? [{ label: "Level bonus", value: money(target.bonus_amount) }] : []),
-      ],
-    },
-  });
-  return target;
+  return outcome;
+}
+
+/** Recompute a user's referral-count level and award any new level bonuses once. */
+export async function syncReferralLevel(userId: number): Promise<ReferralLevel | null> {
+  const levels = (await getReferralLevels()).filter((l) => l.status);
+  const count = await getUserReferralCount(userId);
+  let target: ReferralLevel | null = null;
+  for (const l of levels) {
+    if (count >= l.min_referrals) target = l;
+  }
+  if (!target) return null;
+  const result = await unlockReferralLevel(userId, target.level, "referral");
+  return result?.raised ? target : null;
 }
 
 export async function grantBonus(input: {
