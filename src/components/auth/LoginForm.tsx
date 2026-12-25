@@ -34,12 +34,6 @@ export function LoginForm({ next }: { next?: string }) {
           Create an account
         </Link>
       </p>
-      <p className="text-center text-xs text-slate-500">
-        Administrator?{" "}
-        <Link href="/admin/login" className="font-semibold text-neon-amber/90 hover:text-neon-amber">
-          Admin console sign in
-        </Link>
-      </p>
     </form>
   );
 }
