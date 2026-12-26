@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VornexChain</string>
+    <string name="splash_tagline">Trade. Invest. Grow.</string>
+    <string name="error_title">You\'re offline</string>
+    <string name="error_message">We couldn\'t reach VornexChain right now. Please try again in a moment.</string>
+    <string name="error_message_offline">Check your internet connection and try again.</string>
+    <string name="retry">Try again</string>
+    <string name="press_back_again">Press back again to exit</string>
+    <string name="downloading">Downloading</string>
+    <string name="download_permission_needed">Storage permission is required to download files</string>
+    <string name="no_app_to_open">No app found to open this link</string>
+    <string name="no_file_picker">No file picker available</string>
+    <string name="choose_file">Choose a file</string>
+</resources>
