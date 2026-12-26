@@ -2,6 +2,7 @@ import { sql, withTransaction } from "./db";
 import { getSettings } from "./settings";
 import { markPrice } from "./trade";
 import { notifyUser } from "./notify";
+import { money } from "./format";
 
 export type TradeTypeId = "forex" | "margin" | "futures";
 
@@ -235,6 +236,15 @@ export async function activateTradeAccount(userId: number, tradeType: TradeTypeI
     title: `${meta.name} account activated`,
     body: `Your ${meta.name} account is ready. Open the terminal to place your first trade.`,
     link: `/app/portfolio/${tradeType}`,
+    email: {
+      event: "trade_account",
+      headline: `${meta.name} account is live.`,
+      details: [
+        { label: "Account", value: meta.name },
+        { label: "Minimum balance", value: money(cfg.minAccount) },
+        { label: "Settlement", value: "Automatic at end of duration" },
+      ],
+    },
   });
   return { ok: true };
 }
@@ -305,6 +315,17 @@ export async function openPortfolioTrade(
       title: `${meta.name} trade started`,
       body: `${input.side.toUpperCase()} ${input.symbol} · $${input.amount.toFixed(2)} for ${durationLabel(input.durationMinutes)}. Settlement is automatic.`,
       link: `/app/portfolio/${input.tradeType}`,
+      email: {
+        event: "portfolio_trade",
+        headline: `${meta.name} trade is live.`,
+        details: [
+          { label: "Market", value: input.symbol },
+          { label: "Direction", value: input.side.toUpperCase() },
+          { label: "Amount", value: money(input.amount) },
+          { label: "Duration", value: durationLabel(input.durationMinutes) },
+          { label: "Account", value: meta.name },
+        ],
+      },
     });
     return { ok: true, id };
   } catch (err) {
@@ -369,6 +390,17 @@ export async function settleDueTrades(userId?: number): Promise<number> {
         title: `${meta?.name ?? "Trade"} settled`,
         body: `${result.symbol} closed with a profit of $${result.profit.toFixed(2)}. $${result.payout.toFixed(2)} has been credited to your balance.`,
         link: "/app/portfolio/history",
+        email: {
+          event: "portfolio_settled",
+          headline: `${result.symbol} trade settled.`,
+          details: [
+            { label: "Market", value: result.symbol },
+            { label: "Account", value: meta?.name ?? "Trade portfolio" },
+            { label: "Profit", value: money(result.profit) },
+            { label: "Fee", value: money(result.fee) },
+            { label: "Payout credited", value: money(result.payout) },
+          ],
+        },
       }).catch(() => {});
     }
   }
@@ -387,6 +419,15 @@ export async function adminSuspendTrade(id: number, note = ""): Promise<{ ok: bo
     title: "Trade suspended",
     body: `${res.rows[0].symbol} trade has been temporarily suspended. Profit accumulation is paused until it is reactivated.`,
     link: `/app/portfolio/${res.rows[0].trade_type}`,
+    email: {
+      event: "trade_suspended",
+      headline: `${res.rows[0].symbol} trade paused.`,
+      message: note || undefined,
+      details: [
+        { label: "Market", value: res.rows[0].symbol },
+        { label: "Status", value: "Suspended — profit paused" },
+      ],
+    },
   }).catch(() => {});
   return { ok: true };
 }
@@ -406,6 +447,14 @@ export async function adminReactivateTrade(id: number): Promise<{ ok: boolean; e
     title: "Trade reactivated",
     body: `${res.rows[0].symbol} trade is active again and continues earning until its new end time.`,
     link: `/app/portfolio/${res.rows[0].trade_type}`,
+    email: {
+      event: "trade_reactivated",
+      headline: `${res.rows[0].symbol} trade resumed.`,
+      details: [
+        { label: "Market", value: res.rows[0].symbol },
+        { label: "Status", value: "Active — profit accumulating" },
+      ],
+    },
   }).catch(() => {});
   return { ok: true };
 }
@@ -424,6 +473,17 @@ export async function adminEndTrade(id: number, note = ""): Promise<{ ok: boolea
     title: `${meta?.name ?? "Trade"} ended by the desk`,
     body: `${result.symbol} was closed early. $${result.payout.toFixed(2)} has been credited to your balance.${note ? ` Note: ${note}` : ""}`,
     link: "/app/portfolio/history",
+    email: {
+      event: "portfolio_settled",
+      headline: `${result.symbol} trade closed by the desk.`,
+      message: note || undefined,
+      details: [
+        { label: "Market", value: result.symbol },
+        { label: "Profit", value: money(result.profit) },
+        { label: "Fee", value: money(result.fee) },
+        { label: "Payout credited", value: money(result.payout) },
+      ],
+    },
   }).catch(() => {});
   return { ok: true };
 }

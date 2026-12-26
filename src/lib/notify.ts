@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { sendEventEmail, sendUserEmail, type EmailEvent } from "./email";
+import { sendAdminEmail, sendEventEmail, sendUserEmail, type EmailEvent } from "./email";
 
 export type AppNotification = {
   id: number;
@@ -73,7 +73,7 @@ export async function notify(input: NotifyInput): Promise<void> {
       if (input.userId && isUser) {
         await sendUserEmail(input.userId, input.email);
       } else {
-        await sendEventEmail({ ...input.email, to: "admin@vornexchain.pro" });
+        await sendAdminEmail(input.email);
       }
     }
   } catch {

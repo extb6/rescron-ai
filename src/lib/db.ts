@@ -1023,7 +1023,7 @@ async function initSchema(): Promise<void> {
         {
           slug: "loyalty-levels-and-plan-unlocks",
           title: "How loyalty levels unlock premium trade sectors",
-          excerpt: "Complete missions, activate plans or grow your network to unlock higher tiers across all nine trade sectors.",
+          excerpt: "Complete missions, activate plans or grow your network to unlock higher tiers across every trade sector.",
           content: "Loyalty levels reward activity. Every plan shows the level it unlocks, and some sectors such as Gaming & Esports, Arts & Collectibles and Business & Startups require level 1 or 2 before their plans become available.\n\nHead to Referrals to see your mission board, track your progress and claim named loyalty bonuses as each level opens.",
           cover_image: "/brand/hero/hero-profit.jpg",
         },

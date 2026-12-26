@@ -3,15 +3,19 @@
  * Inline CSS + table layout for maximum compatibility with Gmail, Outlook and Apple Mail.
  */
 
+import { money } from "./format";
+
 export type EmailEvent =
   | "welcome"
   | "referral_signup"
   | "referral_bonus"
   | "referral_level"
+  | "deposit_submitted"
   | "deposit_request_admin"
   | "deposit_approved"
   | "deposit_declined"
   | "deposit_cancelled"
+  | "withdrawal_submitted"
   | "withdrawal_request_admin"
   | "withdrawal_approved"
   | "withdrawal_declined"
@@ -29,6 +33,8 @@ export type EmailEvent =
   | "balance_adjustment"
   | "password_changed"
   | "password_reset"
+  | "login_alert"
+  | "email_verified"
   | "kyc_submitted"
   | "kyc_decision"
   | "account_status"
@@ -39,6 +45,11 @@ export type EmailEvent =
   | "email_verification"
   | "portfolio_trade"
   | "portfolio_settled"
+  | "trade_account"
+  | "trade_suspended"
+  | "trade_reactivated"
+  | "position_opened"
+  | "position_closed"
   | "fund_recovery_submitted"
   | "fund_recovery_review"
   | "fund_recovery_approved"
@@ -63,6 +74,8 @@ export type EmailEventMeta = {
   intro: string;
   ctaLabel: string;
   ctaHref: string;
+  /** Internal operations / admin emails never show member promotions. */
+  internal?: boolean;
 };
 
 export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
@@ -72,8 +85,9 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     badge: "ACCOUNT READY",
     accent: "#3b8cff",
     headline: "Your edge starts here.",
-    intro: "Welcome to VornexChain. Your account is live and every market, plan and reward is ready to explore.",
-    ctaLabel: "Open dashboard",
+    intro:
+      "Welcome to VornexChain — an all-in-one financial ecosystem for trading, managed auto-trading plans and portfolio tools. Your account is live, and you can start earning with as little as $50.",
+    ctaLabel: "Open your dashboard",
     ctaHref: "/app",
   },
   referral_signup: {
@@ -82,7 +96,8 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     badge: "NEW INVITEE",
     accent: "#a855f7",
     headline: "Your network just grew.",
-    intro: "Someone used your invitation link to join VornexChain. Keep sharing to climb the referral levels and unlock bigger rewards.",
+    intro:
+      "Someone used your invitation link to join VornexChain. Keep sharing to climb the referral levels and unlock bigger cash rewards — you earn commission when they fund their account.",
     ctaLabel: "Track your referrals",
     ctaHref: "/app/referrals",
   },
@@ -106,6 +121,17 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     ctaLabel: "See your level tree",
     ctaHref: "/app/referrals",
   },
+  deposit_submitted: {
+    label: "Deposit request submitted",
+    category: "Wallet",
+    badge: "DEPOSIT PENDING",
+    accent: "#f59e0b",
+    headline: "We received your deposit request.",
+    intro:
+      "Send the exact amount to the payment details in your dashboard. Your balance is credited as soon as the transfer is confirmed by our team.",
+    ctaLabel: "View deposit details",
+    ctaHref: "/app/deposits",
+  },
   deposit_request_admin: {
     label: "Deposit request (admin)",
     category: "Operations",
@@ -114,7 +140,8 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     headline: "A new deposit is awaiting review.",
     intro: "A member submitted a deposit request. Verify the transfer details before confirming it.",
     ctaLabel: "Review deposits",
-    ctaHref: "/admin",
+    ctaHref: "/admin/deposits",
+    internal: true,
   },
   deposit_approved: {
     label: "Deposit approved",
@@ -146,6 +173,17 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     ctaLabel: "Start a new deposit",
     ctaHref: "/app/deposits",
   },
+  withdrawal_submitted: {
+    label: "Withdrawal request submitted",
+    category: "Wallet",
+    badge: "PAYOUT PENDING",
+    accent: "#f59e0b",
+    headline: "Your payout request is queued.",
+    intro:
+      "Your withdrawal is waiting for review by our operations team. The amount is reserved from your balance and you will be emailed as soon as it is processed.",
+    ctaLabel: "Track your withdrawal",
+    ctaHref: "/app/withdrawals",
+  },
   withdrawal_request_admin: {
     label: "Withdrawal request (admin)",
     category: "Operations",
@@ -154,7 +192,8 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     headline: "A payout needs your attention.",
     intro: "A member requested a withdrawal. Review the wallet address and amount before processing.",
     ctaLabel: "Review withdrawals",
-    ctaHref: "/admin",
+    ctaHref: "/admin/withdrawals",
+    internal: true,
   },
   withdrawal_approved: {
     label: "Withdrawal approved",
@@ -212,7 +251,7 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     badge: "PLAN ACTIVE",
     accent: "#3b8cff",
     headline: "Your plan is live.",
-    intro: "Your allocation is active and earning. Daily returns will be credited automatically until your cycle ends.",
+    intro: "Your allocation is active and earning. Returns will be credited automatically on the plan's payout schedule until your cycle ends.",
     ctaLabel: "View your plans",
     ctaHref: "/app/plans",
   },
@@ -223,8 +262,8 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     accent: "#22c55e",
     headline: "Your plan just earned.",
     intro: "Fresh returns from your active plan have landed in your available balance.",
-    ctaLabel: "View bonuses & earnings",
-    ctaHref: "/app/bonuses",
+    ctaLabel: "View your plans",
+    ctaHref: "/app/plans",
   },
   plan_ended: {
     label: "Plan ended",
@@ -315,6 +354,27 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     intro: "We received a request to reset your administrator password. Use the secure button below to choose a new one.",
     ctaLabel: "Reset password",
     ctaHref: "/admin/reset-password",
+    internal: true,
+  },
+  login_alert: {
+    label: "New sign-in",
+    category: "Account",
+    badge: "SECURITY ALERT",
+    accent: "#3b8cff",
+    headline: "New sign-in to your account.",
+    intro: "Your VornexChain account was just accessed. If this was you, no action is needed. If not, change your password right away.",
+    ctaLabel: "Review security",
+    ctaHref: "/app/settings?tab=security",
+  },
+  email_verified: {
+    label: "Email verified",
+    category: "Account",
+    badge: "EMAIL CONFIRMED",
+    accent: "#22c55e",
+    headline: "Your email is verified.",
+    intro: "Thanks for confirming your address. Account alerts, receipts and payout updates will always reach this inbox.",
+    ctaLabel: "Open dashboard",
+    ctaHref: "/app",
   },
   kyc_submitted: {
     label: "KYC submitted",
@@ -415,6 +475,56 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     intro: "The trade reached its end time and the payout has been credited to your available balance.",
     ctaLabel: "View trade history",
     ctaHref: "/app/portfolio/history",
+  },
+  trade_account: {
+    label: "Trade account activated",
+    category: "Trading",
+    badge: "ACCOUNT ACTIVE",
+    accent: "#2dd4a7",
+    headline: "Your trade account is ready.",
+    intro: "Your dedicated trading terminal is live. Open it to place your first trade with live pricing and automatic settlement.",
+    ctaLabel: "Open trade terminal",
+    ctaHref: "/app/portfolio",
+  },
+  trade_suspended: {
+    label: "Trade suspended",
+    category: "Trading",
+    badge: "TRADE PAUSED",
+    accent: "#f59e0b",
+    headline: "Your trade has been paused.",
+    intro: "Profit accumulation is paused on this trade while the desk reviews it. Your capital remains safe and the timer is frozen.",
+    ctaLabel: "View trade portfolio",
+    ctaHref: "/app/portfolio",
+  },
+  trade_reactivated: {
+    label: "Trade reactivated",
+    category: "Trading",
+    badge: "TRADE RESUMED",
+    accent: "#22c55e",
+    headline: "Your trade is active again.",
+    intro: "The desk has resumed this trade. Profit accumulation continues and the end time has been extended by the paused period.",
+    ctaLabel: "View trade portfolio",
+    ctaHref: "/app/portfolio",
+  },
+  position_opened: {
+    label: "Position opened",
+    category: "Trading",
+    badge: "POSITION OPEN",
+    accent: "#2dd4a7",
+    headline: "Your position is live.",
+    intro: "Your market position is open. Track live P&L in the trading terminal and close it whenever you choose.",
+    ctaLabel: "Open trading terminal",
+    ctaHref: "/app/trade",
+  },
+  position_closed: {
+    label: "Position closed",
+    category: "Trading",
+    badge: "POSITION CLOSED",
+    accent: "#2dd4a7",
+    headline: "Your position has closed.",
+    intro: "The position is closed and your payout has been credited to your available balance.",
+    ctaLabel: "View trading terminal",
+    ctaHref: "/app/trade",
   },
   fund_recovery_submitted: {
     label: "Fund recovery request received",
@@ -551,7 +661,7 @@ export const EMAIL_EVENTS: Record<EmailEvent, EmailEventMeta> = {
     category: "Ambassador",
     badge: "AMBASSADOR TASK",
     accent: "#fbbf24",
-    headline: "An ambassador task has been updated.",
+    headline: "A new ambassador task is live.",
     intro: "Check your Ambassador hub for the latest tasks, rewards and progress.",
     ctaLabel: "Open Ambassador hub",
     ctaHref: "/app/ambassador",
@@ -567,6 +677,43 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export type EmailPlanCard = {
+  id: number;
+  name: string;
+  sector: string;
+  amount: string;
+  daily: string;
+  duration: number;
+  payout: string;
+  href: string;
+};
+
+export type EmailFeature = { title: string; body: string };
+export type EmailStep = { title: string; body: string };
+
+export type EmailReferralLevel = {
+  level: number;
+  name: string;
+  minReferrals: number;
+  bonus: number;
+};
+
+export type EmailReferralPromo = {
+  pct: number;
+  levels: EmailReferralLevel[];
+  maxBonus: number;
+  bannerUrl: string;
+  href: string;
+  example: { invites: number; deposit: number; commission: number; bonus: number; total: number };
+  progress?: {
+    invites: number;
+    earned: number;
+    nextName?: string;
+    nextAt?: number;
+    nextBonus?: number;
+  };
+};
+
 export type RenderEmailInput = {
   event: EmailEvent;
   baseUrl: string;
@@ -578,95 +725,289 @@ export type RenderEmailInput = {
   ctaLabel?: string;
   ctaHref?: string;
   footnote?: string;
+  about?: string;
+  features?: EmailFeature[];
+  steps?: EmailStep[];
+  plans?: EmailPlanCard[];
+  referral?: EmailReferralPromo | null;
 };
+
+const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+
+function absoluteUrl(baseUrl: string, href: string): string {
+  return href.startsWith("/") ? `${baseUrl}${href}` : href;
+}
+
+function renderDetails(details: { label: string; value: string }[]): string {
+  return `<tr><td style="padding:0 0 20px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #1e2b45;border-radius:14px;background-color:#0a1020;border-collapse:separate;">
+      ${details
+        .map(
+          (d, i) => `<tr>
+        <td style="padding:12px 16px;border-bottom:${i === details.length - 1 ? "0" : "1px solid #16223a"};font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#7c8da8;font-family:${MONO};vertical-align:top;width:38%;">${escapeHtml(d.label)}</td>
+        <td style="padding:12px 16px;border-bottom:${i === details.length - 1 ? "0" : "1px solid #16223a"};font-size:13px;font-weight:600;color:#f8fafc;text-align:right;font-family:${MONO};word-break:break-word;vertical-align:top;">${escapeHtml(d.value)}</td>
+      </tr>`,
+        )
+        .join("")}
+    </table>
+  </td></tr>`;
+}
+
+function renderAbout(about: string): string {
+  return `<tr><td style="padding:0 0 22px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #1b2a46;border-radius:16px;background-color:#0a1224;">
+      <tr><td style="padding:20px 22px;">
+        <p style="margin:0 0 8px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#7db7ff;font-family:${MONO};">ABOUT VORNEXCHAIN</p>
+        <p style="margin:0;font-size:14px;line-height:1.7;color:#cbd5e1;">${escapeHtml(about)}</p>
+      </td></tr>
+    </table>
+  </td></tr>`;
+}
+
+function renderFeatures(features: EmailFeature[]): string {
+  const rows: string[] = [];
+  for (let i = 0; i < features.length; i += 2) {
+    const left = features[i];
+    const right = features[i + 1];
+    const cell = (f?: EmailFeature) =>
+      f
+        ? `<td width="50%" valign="top" style="padding:0 5px 10px;${right ? "" : "width:100%;"}">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #1b2a46;border-radius:14px;background-color:#0a1224;">
+              <tr><td style="padding:14px 15px;">
+                <p style="margin:0 0 5px;font-size:13px;font-weight:700;color:#f8fafc;">${escapeHtml(f.title)}</p>
+                <p style="margin:0;font-size:11.5px;line-height:1.6;color:#93a4bd;">${escapeHtml(f.body)}</p>
+              </td></tr>
+            </table>
+          </td>`
+        : `<td width="50%" style="padding:0 5px 10px;">&nbsp;</td>`;
+    rows.push(`<tr>${cell(left)}${right ? cell(right) : cell(undefined)}</tr>`);
+  }
+  return `<tr><td style="padding:0 0 18px;">
+    <p style="margin:0 0 10px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#7db7ff;font-family:${MONO};">WHAT YOU CAN DO</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:0 -5px;">${rows.join("")}</table>
+  </td></tr>`;
+}
+
+function renderSteps(steps: EmailStep[]): string {
+  return `<tr><td style="padding:0 0 18px;">
+    <p style="margin:0 0 10px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#7db7ff;font-family:${MONO};">START EARNING WITH LITTLE CAPITAL</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #1b2a46;border-radius:14px;background-color:#0a1224;">
+      ${steps
+        .map(
+          (s, i) => `<tr>
+        <td width="46" valign="top" style="padding:${i === 0 ? "16px" : "8px"} 0 ${i === steps.length - 1 ? "16px" : "8px"} 18px;">
+          <div style="width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background-color:#14243f;border:1px solid #2b4a7a;color:#7db7ff;font-size:11px;font-weight:700;font-family:${MONO};">0${i + 1}</div>
+        </td>
+        <td valign="top" style="padding:${i === 0 ? "15px" : "7px"} 18px ${i === steps.length - 1 ? "15px" : "7px"} 4px;">
+          <p style="margin:0 0 3px;font-size:13px;font-weight:700;color:#f8fafc;">${escapeHtml(s.title)}</p>
+          <p style="margin:0;font-size:12px;line-height:1.6;color:#93a4bd;">${escapeHtml(s.body)}</p>
+        </td>
+      </tr>`,
+        )
+        .join("")}
+    </table>
+  </td></tr>`;
+}
+
+function renderPlans(plans: EmailPlanCard[], baseUrl: string): string {
+  const cards = plans
+    .map(
+      (p) => `<tr><td style="padding:0 0 10px;">
+      <a href="${escapeHtml(absoluteUrl(baseUrl, p.href))}" target="_blank" style="display:block;text-decoration:none;border:1px solid #1e2b45;border-radius:14px;background-color:#0a1020;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td valign="top" style="padding:14px 16px;">
+              <p style="margin:0;font-size:9px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#7c8da8;font-family:${MONO};">${escapeHtml(p.sector)}</p>
+              <p style="margin:4px 0 0;font-size:15px;font-weight:700;color:#ffffff;">${escapeHtml(p.name)}</p>
+              <p style="margin:4px 0 0;font-size:11.5px;line-height:1.5;color:#93a4bd;">${escapeHtml(p.amount)} · ${p.duration}-day cycle · ${escapeHtml(p.payout)}</p>
+            </td>
+            <td valign="top" align="right" style="padding:14px 16px;white-space:nowrap;">
+              <p style="margin:0;font-size:19px;font-weight:700;color:#5ba8ff;font-family:${MONO};white-space:nowrap;">${escapeHtml(p.daily)}</p>
+              <p style="margin:2px 0 0;font-size:8.5px;letter-spacing:0.12em;text-transform:uppercase;color:#7c8da8;font-family:${MONO};">DAILY RETURN</p>
+              <p style="margin:8px 0 0;font-size:11px;font-weight:700;color:#e2e8f0;">View plan &rarr;</p>
+            </td>
+          </tr>
+        </table>
+      </a>
+    </td></tr>`,
+    )
+    .join("");
+
+  return `<tr><td style="padding:0 0 14px;">
+    <p style="margin:0 0 10px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#7db7ff;font-family:${MONO};">PLANS YOU CAN START WITH</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${cards}</table>
+    <p style="margin:2px 0 0;font-size:12px;line-height:1.6;color:#93a4bd;">
+      Tap any plan to open it on the plans page, or
+      <a href="${escapeHtml(baseUrl)}/plans" target="_blank" style="color:#7db7ff;font-weight:700;text-decoration:underline;">explore all plans &rarr;</a>
+    </p>
+  </td></tr>`;
+}
+
+function renderReferralPromo(promo: EmailReferralPromo, baseUrl: string, accent: string): string {
+  const href = absoluteUrl(baseUrl, promo.href);
+  const levels = promo.levels
+    .map(
+      (l) => `<tr>
+      <td style="padding:7px 10px;border-bottom:1px solid #16223a;font-size:12px;font-weight:700;color:#f8fafc;font-family:${MONO};white-space:nowrap;">${l.minReferrals} ${l.minReferrals === 1 ? "invite" : "invites"}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #16223a;font-size:12px;color:#93a4bd;">${escapeHtml(l.name)}</td>
+      <td align="right" style="padding:7px 10px;border-bottom:1px solid #16223a;font-size:12px;font-weight:700;color:#7cf5c0;font-family:${MONO};white-space:nowrap;">+${escapeHtml(money(l.bonus))}</td>
+    </tr>`,
+    )
+    .join("");
+
+  const progress = promo.progress
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;">
+        <tr><td style="padding:10px 12px;border-radius:10px;background-color:#101d36;border:1px solid #22375c;font-size:12px;line-height:1.6;color:#cbd5e1;">
+          You have invited <strong style="color:#ffffff;">${promo.progress.invites}</strong> ${promo.progress.invites === 1 ? "member" : "members"} and earned
+          <strong style="color:#7cf5c0;">${escapeHtml(money(promo.progress.earned))}</strong> so far.
+          ${
+            promo.progress.nextAt
+              ? `Next reward: <strong style="color:#ffffff;">${escapeHtml(money(promo.progress.nextBonus ?? 0))}</strong> at ${promo.progress.nextAt} ${promo.progress.nextAt === 1 ? "invite" : "invites"}.`
+              : "Top level unlocked — keep inviting to earn unlimited commission."
+          }
+        </td></tr>
+      </table>`
+    : "";
+
+  const ladder = promo.levels.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #1e2b45;border-radius:12px;background-color:#080e1c;border-collapse:separate;margin:0 0 12px;">
+        <tr>
+          <td style="padding:8px 10px;border-bottom:1px solid #1e2b45;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#7c8da8;font-family:${MONO};">INVITES</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #1e2b45;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#7c8da8;font-family:${MONO};">LEVEL</td>
+          <td align="right" style="padding:8px 10px;border-bottom:1px solid #1e2b45;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#7c8da8;font-family:${MONO};">CASH BONUS</td>
+        </tr>
+        ${levels}
+      </table>`
+    : "";
+
+  return `<tr><td style="padding:8px 36px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #24365a;border-radius:18px;background-color:#0a1224;overflow:hidden;border-collapse:separate;">
+      <tr><td style="padding:0;">
+        <a href="${escapeHtml(href)}" target="_blank" style="display:block;text-decoration:none;">
+          <img src="${escapeHtml(promo.bannerUrl)}" alt="VornexChain referral programme — invite friends and earn more" width="528" style="display:block;width:100%;max-width:528px;height:auto;border:0;outline:none;text-decoration:none;">
+        </a>
+      </td></tr>
+      <tr><td style="padding:18px 22px 22px;">
+        <p style="margin:0 0 6px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:${accent};font-family:${MONO};">REFERRAL PROGRAMME</p>
+        <p style="margin:0 0 8px;font-size:19px;line-height:1.3;font-weight:700;color:#ffffff;">Earn more by inviting new members.</p>
+        <p style="margin:0 0 14px;font-size:13px;line-height:1.65;color:#cbd5e1;">
+          Earn <strong style="color:#ffffff;">${promo.pct}% commission</strong> every time someone you invite makes their first deposit — paid straight to your bonus balance with no cap${promo.maxBonus > 0 ? `, plus up to <strong style="color:#7cf5c0;">${escapeHtml(money(promo.maxBonus))}</strong> in level cash bonuses` : ""}.
+        </p>
+        ${progress}
+        ${ladder}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;">
+          <tr><td style="padding:10px 12px;border-radius:10px;background-color:#0c1a2e;border:1px solid #1d3557;font-size:12px;line-height:1.6;color:#cbd5e1;">
+            <strong style="color:#7db7ff;">Example:</strong> invite ${promo.example.invites} friends who each deposit ${escapeHtml(money(promo.example.deposit))} &rarr;
+            ${escapeHtml(money(promo.example.commission))} commission${promo.example.bonus > 0 ? ` + ${escapeHtml(money(promo.example.bonus))} level bonus` : ""} =
+            <strong style="color:#7cf5c0;">${escapeHtml(money(promo.example.total))}</strong>.
+          </td></tr>
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td align="center" style="border-radius:10px;background-color:#2563eb;background-image:linear-gradient(135deg,#3b8cff,#7c3aed);">
+            <a href="${escapeHtml(href)}" target="_blank" style="display:inline-block;padding:12px 22px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">Start inviting &nbsp;&rarr;</a>
+          </td>
+        </tr></table>
+      </td></tr>
+    </table>
+  </td></tr>`;
+}
 
 export function renderEmailHtml(input: RenderEmailInput): string {
   const meta = EMAIL_EVENTS[input.event];
-  const logoUrl = `${input.baseUrl}/brand/vornex-logo.png`;
-  const markUrl = `${input.baseUrl}/brand/vornex-mark.png`;
+  const logoUrl = `${input.baseUrl}/brand/email/vornex-logo-email.png`;
+  const markUrl = `${input.baseUrl}/brand/email/vornex-mark-email.png`;
   const accent = meta.accent;
   const headline = escapeHtml(input.headline || meta.headline);
   const intro = escapeHtml(input.intro || meta.intro);
   const greeting = input.name ? `Hi ${escapeHtml(input.name.split(" ")[0])},` : "Hello,";
   const ctaLabel = escapeHtml(input.ctaLabel || meta.ctaLabel);
-  const ctaHref = (input.ctaHref || meta.ctaHref).startsWith("/")
-    ? `${input.baseUrl}${input.ctaHref || meta.ctaHref}`
-    : input.ctaHref || `${input.baseUrl}${meta.ctaHref}`;
+  const ctaHref = escapeHtml(absoluteUrl(input.baseUrl, input.ctaHref || meta.ctaHref));
   const footnote = escapeHtml(input.footnote || "This message was sent to you because of activity on your VornexChain account.");
+  const preheader = escapeHtml((input.intro || meta.intro).replace(/\s+/g, " ").slice(0, 150));
+  const showPromo = Boolean(input.referral) && !meta.internal;
 
   const messageBlock = input.message
     ? `<tr><td style="padding:0 0 18px;">
-         <div style="font-size:15px;line-height:1.7;color:#cbd5e1;">${escapeHtml(input.message).replace(/\n/g, "<br>")}</div>
+         <div style="font-size:14px;line-height:1.7;color:#cbd5e1;">${escapeHtml(input.message).replace(/\n/g, "<br>")}</div>
        </td></tr>`
     : "";
 
-  const detailsBlock =
-    input.details && input.details.length > 0
-      ? `<tr><td style="padding:0 0 22px;">
-           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #1e2b45;border-radius:14px;background:#0a1020;border-collapse:separate;">
-             ${input.details
-               .map(
-                 (d, i) => `<tr>
-                 <td style="padding:12px 16px;border-bottom:1px solid #16223a;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#7c8da8;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${escapeHtml(d.label)}</td>
-                 <td style="padding:12px 16px;border-bottom:${i === (input.details?.length ?? 0) - 1 ? "0" : "1px solid #16223a"};font-size:14px;font-weight:600;color:#f8fafc;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${escapeHtml(d.value)}</td>
-               </tr>`,
-               )
-               .join("")}
-           </table>
-         </td></tr>`
-      : "";
+  const detailsBlock = input.details && input.details.length > 0 ? renderDetails(input.details) : "";
+  const aboutBlock = input.about ? renderAbout(input.about) : "";
+  const featuresBlock = input.features && input.features.length > 0 ? renderFeatures(input.features) : "";
+  const stepsBlock = input.steps && input.steps.length > 0 ? renderSteps(input.steps) : "";
+  const plansBlock = input.plans && input.plans.length > 0 ? renderPlans(input.plans, input.baseUrl) : "";
+  const promoBlock = showPromo && input.referral ? renderReferralPromo(input.referral, input.baseUrl, accent) : "";
+
+  const footerLink = (href: string, label: string) =>
+    `<a href="${escapeHtml(absoluteUrl(input.baseUrl, href))}" target="_blank" style="color:#7c8da8;text-decoration:none;font-size:11px;font-weight:600;">${label}</a>`;
+  const footerLinks = meta.internal
+    ? `${footerLink("/admin", "Admin console")} &nbsp;·&nbsp; ${footerLink("/admin/emails", "Email flow")}`
+    : `${footerLink("/app", "Dashboard")} &nbsp;·&nbsp; ${footerLink("/plans", "Plans")} &nbsp;·&nbsp; ${footerLink("/app/referrals", "Referrals")} &nbsp;·&nbsp; ${footerLink("/app/help", "Support")}`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
 <title>${escapeHtml(meta.label)} · VornexChain</title>
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
 </head>
-<body style="margin:0;padding:0;background-color:#050812;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050812;">
-    <tr><td align="center" style="padding:28px 14px 40px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;border:1px solid #1b2842;border-radius:22px;background:#0b1120;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,0.55);">
+<body style="margin:0;padding:0;width:100%;background-color:#050812;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:#050812;">${preheader}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#050812;">
+    <tr><td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;border:1px solid #1b2842;border-radius:22px;background-color:#0b1120;overflow:hidden;">
         <!-- Accent bar -->
-        <tr><td style="height:4px;background:linear-gradient(90deg,#3b8cff 0%,${accent} 55%,#a855f7 100%);font-size:0;line-height:0;">&nbsp;</td></tr>
-        <!-- Header: perfectly centered, proportionally sized brand logo -->
-        <tr><td align="center" style="padding:26px 32px 20px;border-bottom:1px solid #16223a;background:radial-gradient(ellipse at 50% 0%,rgba(59,140,255,0.12),transparent 70%);">
-          <a href="${input.baseUrl}" style="display:inline-block;text-decoration:none;">
-            <img src="${logoUrl}" alt="VornexChain" width="168" height="36" style="display:block;width:168px;height:36px;object-fit:contain;margin:0 auto;border:0;outline:none;text-decoration:none;">
+        <tr><td height="4" style="height:4px;background-color:${accent};background-image:linear-gradient(90deg,#3b8cff 0%,${accent} 55%,#a855f7 100%);font-size:0;line-height:0;">&nbsp;</td></tr>
+        <!-- Header: centered brand logo -->
+        <tr><td align="center" style="padding:26px 32px 20px;border-bottom:1px solid #16223a;background-color:#0a1020;background-image:radial-gradient(ellipse at 50% 0%,rgba(59,140,255,0.16),rgba(10,16,32,0) 72%);">
+          <a href="${escapeHtml(input.baseUrl)}" target="_blank" style="display:inline-block;text-decoration:none;">
+            <img src="${escapeHtml(logoUrl)}" alt="VornexChain" width="176" height="37" style="display:block;width:176px;height:37px;object-fit:contain;margin:0 auto;border:0;outline:none;text-decoration:none;">
           </a>
         </td></tr>
         <!-- Hero -->
         <tr><td style="padding:34px 36px 8px;">
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td style="background:${accent}22;border:1px solid ${accent}55;border-radius:999px;padding:6px 13px;font-size:10px;font-weight:700;letter-spacing:0.16em;color:${accent};font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${escapeHtml(meta.badge)}</td>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="background-color:${accent}22;border:1px solid ${accent}55;border-radius:999px;padding:6px 13px;font-size:10px;font-weight:700;letter-spacing:0.16em;color:${accent};font-family:${MONO};">${escapeHtml(meta.badge)}</td>
           </tr></table>
           <h1 style="margin:20px 0 12px;font-size:30px;line-height:1.2;letter-spacing:-0.025em;font-weight:700;color:#ffffff;">${headline}</h1>
           <p style="margin:0;font-size:15px;line-height:1.65;color:#94a3b8;">${greeting}</p>
           <p style="margin:12px 0 0;font-size:15px;line-height:1.7;color:#cbd5e1;">${intro}</p>
         </td></tr>
         <!-- Body -->
-        <tr><td style="padding:18px 36px 4px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td style="padding:20px 36px 4px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
             ${messageBlock}
             ${detailsBlock}
+            ${aboutBlock}
+            ${featuresBlock}
+            ${stepsBlock}
+            ${plansBlock}
           </table>
         </td></tr>
         <!-- CTA -->
-        <tr><td align="center" style="padding:6px 36px 36px;">
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td align="center" style="border-radius:12px;background:linear-gradient(135deg,#3b8cff 0%,#2563eb 100%);box-shadow:0 10px 28px rgba(59,140,255,0.32);">
-              <a href="${ctaHref}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${ctaLabel} &nbsp;&rarr;</a>
+        <tr><td align="center" style="padding:6px 36px 30px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" style="border-radius:12px;background-color:#2563eb;background-image:linear-gradient(135deg,#3b8cff 0%,#2563eb 100%);">
+              <a href="${ctaHref}" target="_blank" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${ctaLabel} &nbsp;&rarr;</a>
             </td>
           </tr></table>
         </td></tr>
+        ${promoBlock}
         <!-- Footer -->
-        <tr><td style="padding:22px 32px 26px;border-top:1px solid #16223a;background:#080d19;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <tr><td style="padding:22px 32px 26px;border-top:1px solid #16223a;background-color:#080d19;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
             <td align="center">
-              <img src="${markUrl}" alt="VornexChain" width="28" height="25" style="display:block;width:28px;height:25px;object-fit:contain;margin:0 auto 12px;border:0;">
-              <p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;max-width:420px;">${footnote}</p>
-              <p style="margin:10px 0 0;font-size:11px;color:#475569;">&copy; ${new Date().getFullYear()} VornexChain · Precision in every move.</p>
+              <img src="${escapeHtml(markUrl)}" alt="VornexChain" width="26" height="23" style="display:block;width:26px;height:23px;object-fit:contain;margin:0 auto 12px;border:0;outline:none;">
+              <p style="margin:0 0 12px;font-size:12px;line-height:1.6;color:#64748b;max-width:420px;">${footnote}</p>
+              <p style="margin:0 0 12px;font-size:11px;line-height:1.6;color:#7c8da8;">
+                ${footerLinks}
+              </p>
+              <p style="margin:0;font-size:11px;color:#475569;">&copy; ${new Date().getFullYear()} VornexChain · Precision in every move.</p>
             </td>
           </tr></table>
         </td></tr>
@@ -692,9 +1033,91 @@ export function renderEmailText(input: RenderEmailInput): string {
     lines.push("");
     for (const d of input.details) lines.push(`${d.label}: ${d.value}`);
   }
+  if (input.about) lines.push("", "About VornexChain", input.about);
+  if (input.features?.length) {
+    lines.push("", "What you can do");
+    for (const f of input.features) lines.push(`• ${f.title}: ${f.body}`);
+  }
+  if (input.steps?.length) {
+    lines.push("", "Start earning with little capital");
+    input.steps.forEach((s, i) => lines.push(`${i + 1}. ${s.title} — ${s.body}`));
+  }
+  if (input.plans?.length) {
+    lines.push("", "Plans you can start with");
+    for (const p of input.plans) {
+      lines.push(`• ${p.name} (${p.sector}) — ${p.amount} · ${p.daily} daily · ${p.duration}-day cycle: ${absoluteUrl(input.baseUrl, p.href)}`);
+    }
+    lines.push(`All plans: ${input.baseUrl}/plans`);
+  }
   const ctaLabel = input.ctaLabel || meta.ctaLabel;
-  const rawCtaHref = input.ctaHref || meta.ctaHref;
-  const ctaHref = rawCtaHref.startsWith("/") ? `${input.baseUrl}${rawCtaHref}` : rawCtaHref;
-  lines.push("", `${ctaLabel}: ${ctaHref}`);
+  lines.push("", `${ctaLabel}: ${absoluteUrl(input.baseUrl, input.ctaHref || meta.ctaHref)}`);
+  if (input.referral && !meta.internal) {
+    const r = input.referral;
+    lines.push(
+      "",
+      "EARN MORE BY INVITING NEW MEMBERS",
+      `Earn ${r.pct}% commission when someone you invite makes their first deposit${r.maxBonus > 0 ? `, plus up to ${money(r.maxBonus)} in level cash bonuses` : ""}.`,
+    );
+    if (r.progress) {
+      lines.push(
+        `You have invited ${r.progress.invites} ${r.progress.invites === 1 ? "member" : "members"} and earned ${money(r.progress.earned)} so far.` +
+          (r.progress.nextAt ? ` Next reward: ${money(r.progress.nextBonus ?? 0)} at ${r.progress.nextAt} ${r.progress.nextAt === 1 ? "invite" : "invites"}.` : " Top level unlocked."),
+      );
+    }
+    if (r.levels.length) {
+      for (const l of r.levels) lines.push(`• ${l.minReferrals} ${l.minReferrals === 1 ? "invite" : "invites"} — ${l.name}: +${money(l.bonus)}`);
+    }
+    lines.push(
+      `Example: invite ${r.example.invites} friends who each deposit ${money(r.example.deposit)} → ${money(r.example.commission)} commission${r.example.bonus > 0 ? ` + ${money(r.example.bonus)} level bonus` : ""} = ${money(r.example.total)}.`,
+      `Start inviting: ${absoluteUrl(input.baseUrl, r.href)}`,
+    );
+  }
   return lines.join("\n");
 }
+
+/** Sample promo used by the admin template gallery so previews match live emails. */
+export function sampleReferralPromo(baseUrl: string): EmailReferralPromo {
+  const levels = [
+    { level: 1, name: "Trailblazer", minReferrals: 1, bonus: 10 },
+    { level: 2, name: "Builder", minReferrals: 3, bonus: 35 },
+    { level: 3, name: "Strategist", minReferrals: 5, bonus: 75 },
+    { level: 4, name: "Partner", minReferrals: 10, bonus: 200 },
+    { level: 5, name: "Ambassador", minReferrals: 25, bonus: 600 },
+  ];
+  return {
+    pct: 5,
+    levels,
+    maxBonus: 600,
+    bannerUrl: `${baseUrl}/brand/email/referral-banner.jpg`,
+    href: "/app/referrals",
+    example: { invites: 5, deposit: 1000, commission: 250, bonus: 75, total: 325 },
+    progress: { invites: 3, earned: 85, nextName: "Strategist", nextAt: 5, nextBonus: 75 },
+  };
+}
+
+/** Welcome email content shared by live sends and the admin template gallery. */
+export const WELCOME_ABOUT =
+  "VornexChain is an all-in-one financial ecosystem that brings global markets, managed auto-trading plans, AI-driven SpotGride Bots and instant transfers together in one secure account. Start with as little as $50 and let our systems work for you around the clock.";
+
+export const WELCOME_FEATURES: EmailFeature[] = [
+  { title: "Auto Trading Plans", body: "Managed allocations across 15 trade sectors with scheduled payouts and capital returned at cycle end." },
+  { title: "SpotGride Bots", body: "AI-driven strategies that trade around the clock and credit profit automatically." },
+  { title: "Trade Portfolio", body: "Dedicated Forex, Margin and Futures terminals with live pricing and automatic settlement." },
+  { title: "Global Markets", body: "Stocks, ETFs, crypto, commodities and FX from one secure account." },
+  { title: "Instant Transfers", body: "Send funds to any VornexChain member in seconds, fee-transparent." },
+  { title: "Referral Rewards", body: "Earn 5% commission plus cash bonuses for every friend who joins and funds their account." },
+];
+
+export const WELCOME_STEPS: EmailStep[] = [
+  { title: "Fund your account", body: "Deposit from just $10 with crypto. Your balance is credited as soon as the transfer is confirmed." },
+  { title: "Pick a starter plan", body: "Plans start at $50. Choose a sector and allocation that fits your budget." },
+  { title: "Watch returns accrue", body: "Earnings are credited automatically on the plan's payout schedule." },
+  { title: "Withdraw or compound", body: "Take profit whenever you like, or reinvest to grow your allocation." },
+];
+
+export const SAMPLE_WELCOME_PLANS: EmailPlanCard[] = [
+  { id: 34, name: "Cash & Savings Starter", sector: "Cash & Savings", amount: "$50.00 – $999.00", daily: "0.8–1.6%", duration: 30, payout: "Daily payouts", href: "/plans?plan=34#plan-34" },
+  { id: 1, name: "Stocks & ETFs Starter", sector: "Stocks & ETFs", amount: "$100.00 – $999.00", daily: "1.2–2.4%", duration: 30, payout: "Daily payouts", href: "/plans?plan=1#plan-1" },
+  { id: 4, name: "Crypto Assets Starter", sector: "Crypto Assets", amount: "$100.00 – $999.00", daily: "1.4–2.6%", duration: 30, payout: "Daily payouts", href: "/plans?plan=4#plan-4" },
+  { id: 7, name: "Fixed Income Starter", sector: "Fixed Income", amount: "$100.00 – $999.00", daily: "1.1–2.2%", duration: 30, payout: "Daily payouts", href: "/plans?plan=7#plan-7" },
+];

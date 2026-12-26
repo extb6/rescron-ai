@@ -26,10 +26,19 @@ export async function sendVerificationEmail(user: { id: number; name: string; em
 
 export async function verifyEmailToken(token: string): Promise<{ ok: boolean; email?: string; error?: string }> {
   if (!token || token.length < 16) return { ok: false, error: "Invalid verification link." };
-  const res = await sql<{ id: number; email: string }>(
-    "UPDATE users SET email_verified = TRUE, email_verify_token = '' WHERE email_verify_token = $1 RETURNING id, email",
+  const res = await sql<{ id: number; name: string; email: string }>(
+    "UPDATE users SET email_verified = TRUE, email_verify_token = '' WHERE email_verify_token = $1 RETURNING id, name, email",
     [token],
   );
-  if (!res.rows[0]) return { ok: false, error: "This verification link is invalid or has already been used." };
-  return { ok: true, email: res.rows[0].email };
+  const user = res.rows[0];
+  if (!user) return { ok: false, error: "This verification link is invalid or has already been used." };
+  await sendEventEmail({
+    to: user.email,
+    userId: user.id,
+    name: user.name,
+    event: "email_verified",
+    headline: "Your email is verified.",
+    details: [{ label: "Email", value: user.email }],
+  }).catch(() => {});
+  return { ok: true, email: user.email };
 }

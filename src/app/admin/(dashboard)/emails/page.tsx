@@ -2,7 +2,6 @@ import { Mail, Send } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { getBaseUrl } from "@/lib/email";
 import { EMAIL_EVENTS, type EmailEvent } from "@/lib/email-templates";
 import { EmailConfigForm } from "@/components/admin/EmailConfigForm";
 import { EmailTemplateGallery } from "@/components/admin/EmailTemplateGallery";
@@ -29,10 +28,20 @@ export default async function AdminEmailsPage() {
         <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Email flow &amp; templates</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-400">
           {Object.keys(EMAIL_EVENTS).length} premium event templates with the VornexChain logo perfectly sized and aligned.
-          Deposit and withdrawal requests route to the operations inbox; users are emailed only after approval. Referrals,
-          plan activations, earnings, cycle endings and all account events are dispatched automatically.
+          Deposit and withdrawal requests route to the operations inbox and send the member a receipt; every referral,
+          plan, bot, trade, security and account event is dispatched automatically. Member emails include the referral
+          programme banner and live reward amounts.
         </p>
       </div>
+
+      {provider.startsWith("Outbox") && (
+        <div className="rounded-2xl border border-neon-amber/30 bg-neon-amber/[0.06] px-4 py-3.5 text-xs leading-relaxed text-neon-amber">
+          <strong className="font-semibold">Email delivery is not active yet.</strong> No provider credentials are configured, so
+          events are recorded in the outbox as <span className="font-mono">queued</span>. Add a Resend API key (verify{" "}
+          <span className="font-mono">vornexchain.pro</span> under Resend → Domains first) or SMTP credentials below, save, then use{" "}
+          <strong className="font-semibold">Send a test email</strong>.
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[
@@ -60,13 +69,16 @@ export default async function AdminEmailsPage() {
             smtp_host: settings.smtp_host || "",
             smtp_port: settings.smtp_port || "587",
             smtp_user: settings.smtp_user || "",
+            smtp_pass: settings.smtp_pass || "",
+            smtp_secure: settings.smtp_secure || "false",
           }}
         />
       </section>
 
       <section className="neon-card">
         <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold text-white"><Send className="h-4 w-4 text-brand-bright" /> Premium template gallery</h2>
-        <EmailTemplateGallery baseUrl={getBaseUrl()} />
+        {/* Empty base URL keeps preview assets same-origin, so the iframe renders on any host. */}
+        <EmailTemplateGallery baseUrl="" />
       </section>
 
       <section className="neon-card min-w-0 overflow-hidden">
@@ -90,7 +102,10 @@ export default async function AdminEmailsPage() {
                   <tr key={l.id} className="border-b border-white/[0.04] last:border-0">
                     <td className="py-3 font-mono text-slate-200">{l.to_email}</td>
                     <td className="py-3 font-mono text-brand-bright">{l.event in EMAIL_EVENTS ? EMAIL_EVENTS[l.event as EmailEvent].label : l.event}</td>
-                    <td className="py-3 text-slate-300">{l.subject}</td>
+                    <td className="py-3 text-slate-300">
+                      {l.subject}
+                      {l.error ? <span className="mt-1 block max-w-[360px] break-words font-mono text-[10px] text-neon-red/80">{l.error}</span> : null}
+                    </td>
                     <td className="py-3 font-mono text-slate-500">{l.provider}</td>
                     <td className="py-3 text-right">
                       <span className={`badge ${l.status === "sent" ? "border-neon-lime/30 bg-neon-lime/10 text-neon-lime" : l.status === "failed" ? "border-neon-red/30 bg-neon-red/10 text-neon-red" : "border-white/10 bg-white/5 text-slate-400"}`}>

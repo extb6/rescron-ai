@@ -113,6 +113,11 @@ export async function toggleTradingBlockedAction(formData: FormData): Promise<vo
       ? "An administrator has paused trading on your account. Contact support for more information."
       : "Trading has been restored on your account. You can place trades again.",
     link: "/app/portfolio",
+    email: {
+      event: "account_status",
+      headline: blocked ? "Trading access has been paused." : "Trading access has been restored.",
+      details: [{ label: "Trading access", value: blocked ? "Paused" : "Restored" }],
+    },
   });
   revalidatePath("/admin/trade-portfolio");
   revalidatePath("/admin/users");

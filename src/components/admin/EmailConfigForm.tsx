@@ -14,6 +14,8 @@ type Config = {
   smtp_host: string;
   smtp_port: string;
   smtp_user: string;
+  smtp_pass: string;
+  smtp_secure: string;
 };
 
 export function EmailConfigForm({ config }: { config: Config }) {
@@ -57,6 +59,7 @@ export function EmailConfigForm({ config }: { config: Config }) {
             <label className="block">
               <span className="label">Resend API key</span>
               <input name="resend_api_key" type="password" placeholder={config.resend_api_key ? "•••••••• (configured)" : "re_..."} className="input font-mono" />
+              <span className="mt-1.5 block text-[11px] text-slate-500">Resend is tried first. If it fails, SMTP is used as a fallback.</span>
             </label>
             <label className="block">
               <span className="label">SMTP host</span>
@@ -69,6 +72,24 @@ export function EmailConfigForm({ config }: { config: Config }) {
             <label className="block">
               <span className="label">SMTP username</span>
               <input name="smtp_user" defaultValue={config.smtp_user} className="input font-mono" />
+            </label>
+            <label className="block">
+              <span className="label">SMTP password</span>
+              <input name="smtp_pass" type="password" placeholder={config.smtp_pass ? "•••••••• (configured)" : "SMTP password / API key"} className="input font-mono" />
+            </label>
+            <label className="flex items-center gap-2 self-end pb-2 text-xs text-slate-300">
+              <input type="checkbox" name="smtp_secure" defaultChecked={config.smtp_secure === "true" || config.smtp_port === "465"} className="h-4 w-4 accent-brand" />
+              Use implicit TLS (port 465)
+            </label>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-5">
+            <label className="flex items-center gap-2 text-[11px] text-slate-400">
+              <input type="checkbox" name="clear_resend" className="h-3.5 w-3.5 accent-brand" />
+              Remove stored Resend key
+            </label>
+            <label className="flex items-center gap-2 text-[11px] text-slate-400">
+              <input type="checkbox" name="clear_smtp" className="h-3.5 w-3.5 accent-brand" />
+              Remove stored SMTP settings
             </label>
           </div>
         </div>

@@ -164,6 +164,17 @@ export async function closePosition(
       title: result.liquidated ? `${result.symbol} position liquidated` : `${result.symbol} position closed`,
       body: `${result.side.toUpperCase()} closed at ${result.pnl >= 0 ? "+" : "-"}$${Math.abs(result.pnl).toFixed(2)} P&L. $${result.payout.toFixed(2)} returned to your balance.`,
       link: "/app/trade",
+      email: {
+        event: "position_closed",
+        headline: result.liquidated ? `${result.symbol} position liquidated.` : `${result.symbol} position closed.`,
+        details: [
+          { label: "Market", value: result.symbol },
+          { label: "Direction", value: result.side.toUpperCase() },
+          { label: "Result", value: `${result.pnl >= 0 ? "+" : "-"}$${Math.abs(result.pnl).toFixed(2)} P&L` },
+          { label: "Returned to balance", value: `$${result.payout.toFixed(2)}` },
+          { label: "Status", value: result.liquidated ? "Liquidated" : "Closed" },
+        ],
+      },
     });
     return { ok: true, pnl: result.pnl, payout: result.payout };
   } catch (err) {

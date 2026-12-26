@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { sql } from "@/lib/db";
 import { createSession, destroySession, getSessionUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { accrueUser } from "@/lib/profit";
@@ -8,6 +9,7 @@ import { notifyAdmins, notifyUser } from "@/lib/notify";
 import { getControls } from "@/lib/controls";
 import { syncReferralLevel } from "@/lib/bonuses";
 import { sendVerificationEmail } from "@/lib/email-verify";
+import { sendUserEmail } from "@/lib/email";
 
 export type ActionState = { error?: string; success?: string };
 
@@ -133,6 +135,19 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   await createSession({ id: user.id, role: user.role, email: user.email });
   await accrueUser(user.id).catch(() => {});
   await syncReferralLevel(user.id).catch(() => {});
+  // Security alert for every successful sign-in.
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") || h.get("x-real-ip") || "Unknown").split(",")[0].trim();
+  const when = new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+  await sendUserEmail(user.id, {
+    event: "login_alert",
+    headline: "New sign-in to your VornexChain account.",
+    details: [
+      { label: "Account", value: user.email },
+      { label: "Time", value: when },
+      { label: "IP address", value: ip || "Unknown" },
+    ],
+  }).catch(() => {});
   if (next && next.startsWith("/") && !next.startsWith("//")) redirect(next);
   redirect("/app");
 }

@@ -3,7 +3,7 @@ import { getControls } from "./controls";
 import { money } from "./format";
 import { notifyUser } from "./notify";
 import { applyBonusRules, syncReferralLevel, unlockReferralLevel } from "./bonuses";
-import { FEATURE_BY_SLUG } from "./features";
+import { FEATURE_BY_SLUG, INITIAL_FEATURE_SLUGS } from "./features";
 import { SECTOR_BY_SLUG } from "./sectors";
 
 export type Plan = {
@@ -192,9 +192,9 @@ export async function getSectorSettings(): Promise<SectorSettingRow[]> {
   }
 }
 
-/** Picks one recommended plan per sector (falls back to any active plans). */
+/** Picks one recommended plan per sector from the original feature set (homepage only). */
 export async function getRecommendedPlans(limit = 4): Promise<Plan[]> {
-  const plans = await getPlans();
+  const plans = (await getPlans()).filter((p) => INITIAL_FEATURE_SLUGS.has(p.feature_slug));
   const seen = new Set<string>();
   const picked: Plan[] = [];
   for (const p of plans) {

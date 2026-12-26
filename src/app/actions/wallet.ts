@@ -57,6 +57,18 @@ export async function createDepositAction(_prev: ActionState, formData: FormData
     title: "Deposit request submitted",
     body: `${money(amount)} via ${label} (${reference}) is awaiting confirmation. You'll be emailed once it is approved.`,
     link: "/app/deposits",
+    email: {
+      event: "deposit_submitted",
+      headline: `${money(amount)} deposit request received.`,
+      message: method.instructions || `Send exactly ${money(amount)} using the payment details in your dashboard, then wait for confirmation.`,
+      details: [
+        { label: "Reference", value: reference },
+        { label: "Amount", value: money(amount) },
+        { label: "Method", value: label },
+        { label: "Network", value: method.network || "—" },
+        { label: "Payment address", value: details || "See dashboard" },
+      ],
+    },
   });
   await notifyAdmins({
     kind: "wallet",
@@ -185,6 +197,18 @@ export async function createWithdrawalAction(_prev: ActionState, formData: FormD
     title: "Withdrawal request submitted",
     body: `${money(amount)} via ${label} is pending review. Network fee ${money(fee)}. You'll be emailed once it is approved.`,
     link: "/app/withdrawals",
+    email: {
+      event: "withdrawal_submitted",
+      headline: `${money(amount)} withdrawal request received.`,
+      message: "Your payout is queued for review. The amount is reserved from your available balance while our team processes it.",
+      details: [
+        { label: "Reference", value: reference },
+        { label: "Amount", value: money(amount) },
+        { label: "Fee", value: money(fee) },
+        { label: "Method", value: label },
+        { label: "Destination", value: address },
+      ],
+    },
   });
   await notifyAdmins({
     kind: "wallet",

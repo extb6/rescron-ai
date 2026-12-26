@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
+  serverExternalPackages: ["nodemailer"],
   async headers() {
     return [
       {

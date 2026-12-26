@@ -675,6 +675,9 @@ export const FEATURES: Feature[] = [
 
 export const FEATURE_BY_SLUG = new Map(FEATURES.map((f) => [f.slug, f]));
 
+/** The original ten feature sectors — only these are featured on the public homepage. */
+export const INITIAL_FEATURE_SLUGS = new Set(FEATURES.map((f) => f.slug));
+
 export function getFeature(slug: string): Feature | undefined {
   return FEATURE_BY_SLUG.get(slug);
 }

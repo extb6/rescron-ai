@@ -203,6 +203,29 @@ export async function saveAmbassadorTaskAction(_prev: ActionState, formData: For
       [title, description, metric, target, reward, sort, status],
     );
   }
+  if (status) {
+    const ambassadors = await sql<{ id: number }>(
+      "SELECT id FROM users WHERE ambassador_status = 'ambassador' AND status = 'active'",
+    );
+    for (const a of ambassadors.rows) {
+      await notifyUser(a.id, {
+        kind: "account",
+        title: id > 0 ? "Ambassador task updated" : "New ambassador task",
+        body: `${title} — ${reward || "New reward"} · target ${target} ${metric}.`,
+        link: "/app/ambassador",
+        email: {
+          event: "ambassador_task",
+          headline: title,
+          message: description || undefined,
+          details: [
+            { label: "Task", value: title },
+            { label: "Target", value: `${target} ${metric}` },
+            { label: "Reward", value: reward || "—" },
+          ],
+        },
+      }).catch(() => {});
+    }
+  }
   revalidatePath("/admin/ambassador");
   revalidatePath("/app/ambassador");
   return { success: id > 0 ? "Task updated." : "Task created." };

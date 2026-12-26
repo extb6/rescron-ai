@@ -10,6 +10,7 @@ import { getSettings, numSetting } from "@/lib/settings";
 import { closePosition, markPrice, MIN_MARGIN } from "@/lib/trade";
 import { maxLeverageFor, productForCategory } from "@/lib/products";
 import { kycBlockMessage } from "@/lib/kyc";
+import { money } from "@/lib/format";
 
 export type TradeState = { error?: string; success?: string; positionId?: number };
 
@@ -106,6 +107,19 @@ export async function openTradeAction(_prev: TradeState, formData: FormData): Pr
       title: `${side.toUpperCase()} ${inst.symbol} opened`,
       body: `${leverage}x · margin $${margin.toFixed(2)} · notional $${notional.toFixed(2)} · fee $${fee.toFixed(2)}.`,
       link: "/app/trade",
+      email: {
+        event: "position_opened",
+        headline: `${side.toUpperCase()} ${inst.symbol} position is live.`,
+        details: [
+          { label: "Market", value: `${inst.symbol} · ${inst.name}` },
+          { label: "Direction", value: side.toUpperCase() },
+          { label: "Entry price", value: `$${price.toLocaleString("en-US", { maximumFractionDigits: inst.decimals, minimumFractionDigits: inst.decimals })}` },
+          { label: "Leverage", value: `${leverage}x` },
+          { label: "Margin", value: money(margin) },
+          { label: "Notional", value: money(notional) },
+          { label: "Fee", value: money(fee) },
+        ],
+      },
     });
     revalidatePath("/app/trade");
     revalidatePath("/app/portfolio");

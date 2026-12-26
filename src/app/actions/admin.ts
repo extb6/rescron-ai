@@ -561,6 +561,9 @@ export async function saveEmailConfigAction(_prev: ActionState, formData: FormDa
   const smtpPort = String(formData.get("smtp_port") || "587").trim();
   const smtpUser = String(formData.get("smtp_user") || "").trim();
   const smtpPass = String(formData.get("smtp_pass") || "").trim();
+  const smtpSecure = formData.get("smtp_secure") === "on" ? "true" : "false";
+  const clearResend = formData.get("clear_resend") === "on";
+  const clearSmtp = formData.get("clear_smtp") === "on";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)) return { error: "Enter a valid operations email address." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fromEmail)) return { error: "Enter a valid sender email address." };
 
@@ -569,11 +572,20 @@ export async function saveEmailConfigAction(_prev: ActionState, formData: FormDa
   await setSetting("email_from_name", fromName || "VornexChain");
   await setSetting("email_enabled", formData.get("email_enabled") === "on" ? "true" : "false");
   await setSetting("support_email", supportEmail || "support@vornexchain.pro");
-  if (resendKey) await setSetting("resend_api_key", resendKey);
-  if (smtpHost) await setSetting("smtp_host", smtpHost);
-  if (smtpPort) await setSetting("smtp_port", smtpPort);
-  if (smtpUser) await setSetting("smtp_user", smtpUser);
-  if (smtpPass) await setSetting("smtp_pass", smtpPass);
+  if (clearResend) await setSetting("resend_api_key", "");
+  else if (resendKey) await setSetting("resend_api_key", resendKey);
+  if (clearSmtp) {
+    await setSetting("smtp_host", "");
+    await setSetting("smtp_user", "");
+    await setSetting("smtp_pass", "");
+    await setSetting("smtp_secure", "false");
+  } else {
+    if (smtpHost) await setSetting("smtp_host", smtpHost);
+    if (smtpPort) await setSetting("smtp_port", smtpPort);
+    if (smtpUser) await setSetting("smtp_user", smtpUser);
+    if (smtpPass) await setSetting("smtp_pass", smtpPass);
+    await setSetting("smtp_secure", smtpSecure);
+  }
 
   revalidatePath("/admin/emails");
   return { success: "Email flow configuration saved." };
@@ -596,9 +608,15 @@ export async function sendTestEmailAction(_prev: ActionState, formData: FormData
     force: true,
   });
   revalidatePath("/admin/emails");
-  return deliveryStatus === "sent"
-    ? { success: `Test email sent to ${to}.` }
-    : { error: `Provider status: ${statusLabelForEmail(deliveryStatus)}. Add RESEND_API_KEY or SMTP_HOST to deliver live emails.` };
+  if (deliveryStatus === "sent") return { success: `Test email sent to ${to}. Check the inbox (and spam folder) for the branded message.` };
+  const log = await sql<{ error: string }>(
+    "SELECT error FROM email_logs WHERE to_email = $1 ORDER BY id DESC LIMIT 1",
+    [to],
+  ).catch(() => ({ rows: [] as { error: string }[] }));
+  const reason = log.rows[0]?.error || "";
+  return {
+    error: `Provider status: ${statusLabelForEmail(deliveryStatus)}${reason ? ` — ${reason}` : ""}. Configure a Resend key or SMTP credentials to deliver live emails.`,
+  };
 }
 
 function statusLabelForEmail(status: string): string {
@@ -739,7 +757,7 @@ export async function setUserKycAction(formData: FormData): Promise<void> {
           : "Your KYC submission is under review.",
     link: "/app/settings?tab=kyc",
     email: {
-      event: "kyc_decision",
+      event: status === "verified" ? "kyc_approved" : status === "rejected" ? "kyc_declined" : "kyc_decision",
       headline: status === "verified" ? "Identity verified." : status === "rejected" ? "Verification declined." : "Verification in review.",
       details: [{ label: "Status", value: status }],
     },

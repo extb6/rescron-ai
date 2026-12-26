@@ -8,6 +8,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getPublicConfig, getNavSectors } from "@/lib/site-config";
 import { getPlans, getSectorSettings, planAmountLabel, payoutFrequencyLabel, featureName, type Plan } from "@/lib/plans";
 import { getSector } from "@/lib/sectors";
+import { INITIAL_FEATURE_SLUGS } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -17,7 +18,13 @@ export const metadata = pageMetadata({
   keywords: ["auto trading plans", "managed investment plans", "trading plans", "daily returns"],
 });
 
-export default async function ExplorePlansPage() {
+export default async function ExplorePlansPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const { plan: focusParam } = await searchParams;
+  const focusPlan = Number(focusParam) || 0;
   const [user, config, sectors, plans, sectorRows] = await Promise.all([
     getSessionUser().catch(() => null),
     getPublicConfig().catch(() => null),
@@ -33,7 +40,13 @@ export default async function ExplorePlansPage() {
     if (list) list.push(p);
     else grouped.set(p.feature_slug, [p]);
   }
-  const groups = Array.from(grouped.entries());
+  // Original sectors first, then the newer sectors — every plan stays on this page.
+  const groups = Array.from(grouped.entries()).sort(([a], [b]) => {
+    const ia = INITIAL_FEATURE_SLUGS.has(a) ? 0 : 1;
+    const ib = INITIAL_FEATURE_SLUGS.has(b) ? 0 : 1;
+    if (ia !== ib) return ia - ib;
+    return a.localeCompare(b);
+  });
 
   return (
     <div className="min-h-screen bg-ink-950 text-white">
@@ -52,7 +65,7 @@ export default async function ExplorePlansPage() {
             <span className="bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text text-transparent">Our auto trading plans</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-vx-mutedfg sm:text-base">
-            Managed allocations across nine trade sectors. Every plan shows its daily return band, cycle length, payout
+            Managed allocations across every trade sector. Every plan shows its daily return band, cycle length, payout
             schedule and required loyalty level before you commit.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
@@ -109,13 +122,24 @@ export default async function ExplorePlansPage() {
               <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {list.map((p) => {
                   const recommended = /recommended/i.test(p.tagline);
+                  const focused = focusPlan === p.id;
                   return (
                     <div
                       key={p.id}
-                      className={`relative flex flex-col rounded-2xl border bg-ink-850 p-6 ${
-                        recommended ? "border-vx-primary/55 shadow-[0_0_50px_-22px_rgba(59,140,255,0.7)]" : "border-vx-border"
+                      id={`plan-${p.id}`}
+                      className={`relative flex scroll-mt-28 flex-col rounded-2xl border bg-ink-850 p-6 transition ${
+                        focused
+                          ? "border-vx-primary shadow-[0_0_0_2px_rgba(59,140,255,0.45),0_0_60px_-18px_rgba(59,140,255,0.8)]"
+                          : recommended
+                            ? "border-vx-primary/55 shadow-[0_0_50px_-22px_rgba(59,140,255,0.7)]"
+                            : "border-vx-border"
                       }`}
                     >
+                      {focused && (
+                        <span className="absolute -top-3 right-5 inline-flex items-center gap-1 rounded-full border border-vx-primary/60 bg-ink-950 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-vx-primary">
+                          Selected plan
+                        </span>
+                      )}
                       {recommended && (
                         <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-vx-primary to-vx-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
                           <Sparkles className="h-3 w-3" /> Recommended
