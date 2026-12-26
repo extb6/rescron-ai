@@ -35,7 +35,10 @@ export type SendEmailInput = {
 };
 
 export function getBaseUrl(): string {
-  const env = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_URL;
+  // Always prefer the configured canonical site URL. Vercel's automatic VERCEL_URL
+  // points at an immutable per-deployment host, which would end up in email links
+  // and embedded images (logo, referral banner).
+  const env = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (env) return env.startsWith("http") ? env.replace(/\/$/, "") : `https://${env}`;
   return "https://www.vornexchain.pro";
 }
