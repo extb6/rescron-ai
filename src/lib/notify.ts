@@ -73,7 +73,7 @@ export async function notify(input: NotifyInput): Promise<void> {
       if (input.userId && isUser) {
         await sendUserEmail(input.userId, input.email);
       } else {
-        await sendEventEmail({ ...input.email, to: "admin@rescron.ai" });
+        await sendEventEmail({ ...input.email, to: "admin@vornexchain.pro" });
       }
     }
   } catch {

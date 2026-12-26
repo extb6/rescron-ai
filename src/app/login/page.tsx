@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Bot, ShieldCheck, Sparkles } from "lucide-react";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getSessionUser } from "@/lib/auth";
 import { Logo } from "@/components/site/Logo";
 
-export const metadata = { title: "Sign In" };
+export const metadata = privatePageMetadata("Sign In", "Sign in to your VornexChain account.");
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
@@ -19,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-neon-violet/25 blur-[130px]" />
       <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-neon-cyan/20 blur-[130px]" />
 
-      <div className="relative grid w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-ink-900/80 shadow-[0_0_100px_-30px_rgba(168,85,247,0.6)] backdrop-blur-xl lg:grid-cols-2">
+      <div className="relative grid w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-ink-900/80 shadow-[0_0_100px_-30px_rgba(59,140,255,0.6)] backdrop-blur-xl lg:grid-cols-2">
         <div className="relative hidden flex-col justify-between border-r border-white/5 bg-gradient-to-br from-neon-violet/20 via-transparent to-neon-cyan/10 p-8 lg:flex">
           <Logo />
           <div>

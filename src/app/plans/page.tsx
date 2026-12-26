@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import { ArrowRight, Check, Layers, Lock, Sparkles, TrendingUp } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
@@ -9,10 +10,12 @@ import { getPlans, getSectorSettings, planAmountLabel, payoutFrequencyLabel, fea
 import { getSector } from "@/lib/sectors";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Explore Plans",
   description: "Explore every auto trading plan across all trade sectors and choose the allocation that fits your goals.",
-};
+  path: "/plans",
+  keywords: ["auto trading plans", "managed investment plans", "trading plans", "daily returns"],
+});
 
 export default async function ExplorePlansPage() {
   const [user, config, sectors, plans, sectorRows] = await Promise.all([
@@ -33,7 +36,7 @@ export default async function ExplorePlansPage() {
   const groups = Array.from(grouped.entries());
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={sectors} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-16 sm:px-6 sm:py-20">
@@ -71,7 +74,7 @@ export default async function ExplorePlansPage() {
 
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-14 sm:px-6 sm:py-16">
         {groups.length === 0 && (
-          <p className="rounded-2xl border border-vx-border bg-[#12121c] p-10 text-center text-sm text-vx-mutedfg">
+          <p className="rounded-2xl border border-vx-border bg-ink-850 p-10 text-center text-sm text-vx-mutedfg">
             Plans are being configured. Please check back shortly.
           </p>
         )}
@@ -83,7 +86,7 @@ export default async function ExplorePlansPage() {
             <section key={slug} id={slug}>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10" style={{ background: `${sector?.accent ?? "#7c5cff"}1f`, color: sector?.accent ?? "#a78bfa" }}>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10" style={{ background: `${sector?.accent ?? "#3b8cff"}1f`, color: sector?.accent ?? "#5ba8ff" }}>
                     <Icon className="h-5 w-5" />
                   </span>
                   <div>
@@ -109,8 +112,8 @@ export default async function ExplorePlansPage() {
                   return (
                     <div
                       key={p.id}
-                      className={`relative flex flex-col rounded-2xl border bg-[#12121c] p-6 ${
-                        recommended ? "border-vx-primary/55 shadow-[0_0_50px_-22px_rgba(168,85,247,0.7)]" : "border-vx-border"
+                      className={`relative flex flex-col rounded-2xl border bg-ink-850 p-6 ${
+                        recommended ? "border-vx-primary/55 shadow-[0_0_50px_-22px_rgba(59,140,255,0.7)]" : "border-vx-border"
                       }`}
                     >
                       {recommended && (

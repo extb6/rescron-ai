@@ -74,7 +74,7 @@ export function Navbar({
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#0a0a14]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-ink-950/85 backdrop-blur-xl">
       <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
         <Logo src={logo} name={companyName} />
 
@@ -97,7 +97,7 @@ export function Navbar({
             </button>
             {sectorOpen && (
               <div className="absolute left-0 top-full pt-2">
-                <div className="w-[280px] overflow-hidden rounded-xl border border-vx-border bg-[#12121c] p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+                <div className="w-[280px] overflow-hidden rounded-xl border border-vx-border bg-ink-850 p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
                   <Link
                     href="/trade-sectors"
                     className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-vx-muted"
@@ -146,7 +146,7 @@ export function Navbar({
             </button>
             {company && (
               <div className="absolute left-0 top-full pt-2">
-                <div className="w-56 overflow-hidden rounded-xl border border-vx-border bg-[#12121c] p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+                <div className="w-56 overflow-hidden rounded-xl border border-vx-border bg-ink-850 p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
                   {COMPANY.map((item) => (
                     <Link
                       key={item.href}
@@ -164,7 +164,7 @@ export function Navbar({
 
         <div className="hidden items-center gap-2 lg:flex">
           <ThemeSwitcher />
-          <LanguageSwitcher />
+          <LanguageSwitcher variant="icon" />
           {loggedIn ? (
             <Link
               href={isAdmin ? "/admin" : "/app"}
@@ -202,7 +202,7 @@ export function Navbar({
       </div>
 
       {open && (
-        <div className="max-h-[calc(100vh-72px)] overflow-y-auto border-t border-white/[0.06] bg-[#0a0a14]/97 px-5 py-4 backdrop-blur-xl lg:hidden">
+        <div className="max-h-[calc(100vh-72px)] overflow-y-auto border-t border-white/[0.06] bg-ink-950/97 px-5 py-4 backdrop-blur-xl lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile">
             {[
               { href: "/", label: "Home" },
@@ -255,12 +255,14 @@ export function Navbar({
 
           <div className="mt-4 border-t border-white/[0.06] pt-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-slate-400">Theme</span>
-              <ThemeSwitcher />
-            </div>
-            <div className="mt-4" data-no-translate>
-              <p className="mb-2 text-xs font-semibold text-slate-400">Language</p>
-              <LanguageSwitcher variant="full" />
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-semibold text-slate-400">Theme</span>
+                <ThemeSwitcher />
+              </div>
+              <div className="flex items-center gap-2.5" data-no-translate>
+                <span className="text-xs font-semibold text-slate-400">Language</span>
+                <LanguageSwitcher variant="icon" placement="up" />
+              </div>
             </div>
           </div>
 

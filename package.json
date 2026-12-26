@@ -1,8 +1,8 @@
 {
-  "name": "rescron-ai",
+  "name": "vornexchain",
   "version": "2.0.0",
   "private": true,
-  "description": "Rescron AI — neon-themed AI crypto trading platform (Next.js + Neon Postgres)",
+  "description": "VornexChain — all-in-one financial ecosystem for multi-asset trading, managed plans and portfolio tools (Next.js + Neon Postgres)",
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",

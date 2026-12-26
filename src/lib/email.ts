@@ -30,7 +30,7 @@ export type SendEmailInput = {
 export function getBaseUrl(): string {
   const env = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_URL;
   if (env) return env.startsWith("http") ? env.replace(/\/$/, "") : `https://${env}`;
-  return "https://rescron-ai-seven.vercel.app";
+  return "https://www.vornexchain.pro";
 }
 
 function logEmail(input: {
@@ -153,7 +153,7 @@ export async function sendUserEmail(
 export async function sendAdminEmail(
   input: Omit<SendEmailInput, "to" | "userId">,
 ): Promise<string> {
-  const settings = await getSettings().catch(() => ({ admin_email: "admin@rescron.ai" }));
-  const to = process.env.ADMIN_EMAIL || settings.admin_email || "admin@rescron.ai";
+  const settings = await getSettings().catch(() => ({ admin_email: "admin@vornexchain.pro" }));
+  const to = process.env.ADMIN_EMAIL || settings.admin_email || "admin@vornexchain.pro";
   return sendEventEmail({ ...input, to, name: input.name ?? "Operations Team" });
 }

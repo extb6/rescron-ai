@@ -366,7 +366,7 @@ function UserProfileModal({ userId, onClose }: { userId: number; onClose: () => 
       aria-modal="true"
       aria-label="User profile"
     >
-      <div className="my-auto w-full max-w-3xl rounded-2xl border border-white/10 bg-[#0b1220] shadow-2xl">
+      <div className="my-auto w-full max-w-3xl rounded-2xl border border-white/10 bg-ink-850 shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
           <div className="min-w-0">
             {loading && !detail ? (
@@ -640,7 +640,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
       aria-modal="true"
       aria-label="Create user"
     >
-      <div className="my-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0b1220] shadow-2xl">
+      <div className="my-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-ink-850 shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-white">

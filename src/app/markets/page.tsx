@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import { ArrowUpRight } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
@@ -7,7 +8,12 @@ import { MarketBoard } from "@/components/markets/MarketBoard";
 import { getSessionUser } from "@/lib/auth";
 import { getActiveQuotes } from "@/lib/quotes";
 
-export const metadata = { title: "Markets" };
+export const metadata = pageMetadata({
+  title: "Live Markets",
+  description: "Follow live quotes for stocks, ETFs, bonds, commodities, forex and crypto markets on VornexChain.",
+  path: "/markets",
+  keywords: ["live markets", "stock quotes", "forex rates", "crypto prices", "commodities"],
+});
 export const dynamic = "force-dynamic";
 
 export default async function MarketsPage({

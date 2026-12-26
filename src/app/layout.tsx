@@ -10,6 +10,7 @@ import { MaintenanceGate } from "@/components/site/MaintenanceGate";
 import { getPublicConfig } from "@/lib/site-config";
 import { getSettings } from "@/lib/settings";
 import { LANGUAGES } from "@/lib/languages";
+import { SEO_BANNER, SITE_URL, SOCIAL_BANNER, absoluteUrl, DEFAULT_KEYWORDS } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,26 +22,53 @@ export async function generateMetadata(): Promise<Metadata> {
     config?.description ||
     "Trade Stocks, Forex, and Crypto Futures with up to 100x leverage on our institutional matching engine.";
   const favicon = config?.favicon || "/icon.png";
+  const imageAlt = `${name} — ${title}`;
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://vornexchain.pro"),
+    metadataBase: new URL(SITE_URL),
     title: { default: title, template: `%s · ${name}` },
     description,
     applicationName: name,
-    icons: { icon: favicon, shortcut: favicon, apple: favicon },
-    keywords: [
-      "AI trading",
-      "multi-asset investing",
-      "stocks",
-      "ETFs",
-      "bonds",
-      "commodities",
-      "crypto",
-      "forex",
-      "futures",
-      "margin trading",
-    ],
-    openGraph: { title, description, type: "website", siteName: name },
-    twitter: { card: "summary_large_image", title, description },
+    authors: [{ name, url: SITE_URL }],
+    creator: name,
+    publisher: name,
+    category: "finance",
+    icons: {
+      icon: [{ url: favicon, type: "image/png" }],
+      shortcut: favicon,
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    manifest: "/manifest.webmanifest",
+    keywords: DEFAULT_KEYWORDS,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      siteName: name,
+      locale: "en_US",
+      url: SITE_URL,
+      images: [{ url: absoluteUrl(SEO_BANNER), width: 1200, height: 630, alt: imageAlt }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: "@vornexchain",
+      creator: "@vornexchain",
+      title,
+      description,
+      images: [{ url: absoluteUrl(SOCIAL_BANNER), alt: imageAlt }],
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
+    formatDetection: { telephone: false, email: false, address: false },
+    appleWebApp: { capable: true, title: name, statusBarStyle: "black-translucent" },
   };
 }
 

@@ -8,7 +8,7 @@ function Card({ post }: { post: BlogPost }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="group mx-3 flex w-[300px] shrink-0 overflow-hidden rounded-2xl border border-vx-border bg-[#12121c] transition hover:border-vx-primary/45 sm:w-[340px]"
+      className="group mx-3 flex w-[300px] shrink-0 overflow-hidden rounded-2xl border border-vx-border bg-ink-850 transition hover:border-vx-primary/45 sm:w-[340px]"
     >
       <div className="relative h-[104px] w-[120px] shrink-0 overflow-hidden bg-vx-primary/10 sm:w-[130px]">
         {post.cover_image ? (
@@ -43,7 +43,7 @@ export function BlogSlider({ posts }: { posts: BlogPost[] }) {
   const loop = [...items, ...items];
 
   return (
-    <section className="border-t border-white/[0.06] bg-[#0a0a14] py-10" aria-label="Latest from the blog">
+    <section className="border-t border-white/[0.06] bg-ink-950 py-10" aria-label="Latest from the blog">
       <div className="mx-auto mb-5 flex w-full max-w-[1280px] items-center justify-between px-5 sm:px-8">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-vx-primary">Insights &amp; updates</p>

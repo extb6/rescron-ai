@@ -1,12 +1,12 @@
-# Rescron AI — VornexChain Edition
+# VornexChain — All-in-One Financial Ecosystem
 
 [![CI](https://github.com/extb6/rescron-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/extb6/rescron-ai/actions/workflows/ci.yml)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/extb6/rescron-ai)
 
-![Rescron AI landing page](docs/landing.png)
+![VornexChain landing page](docs/landing.png)
 
 
-A complete rewrite of the original Rescron AI PHP/Laravel trading script as a modern **Next.js 15 (App Router) + TypeScript + Neon Postgres** application, rebuilt with the VornexChain visual identity (ink-and-blue palette, original logo, favicon and preloader) while keeping the neon AI accents. Built to run on **GitHub** and deploy on **Vercel** as a single full-stack app.
+A modern **Next.js 15 (App Router) + TypeScript + Neon Postgres** full-stack trading platform built under the VornexChain brand (ink-and-blue palette, original logo, favicon and preloader) with neon AI accents. Built to run on **GitHub** and deploy on **Vercel** as a single full-stack app.
 
 > ⚠️ **Demo software.** Trading profits are simulated by the app's own logic. It is not connected to a real exchange or payment processor. Do not use it to solicit real funds.
 
@@ -89,8 +89,8 @@ You need a Postgres database. Either:
 
 **Option B — local Postgres**
 ```bash
-createdb rescron
-export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/rescron
+createdb vornexchain
+export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/vornexchain
 ```
 
 The schema is created automatically on first request (`src/lib/db.ts`), together with the seeded bots, plans and platform settings. No default admin or demo accounts are created.
@@ -107,7 +107,7 @@ Admin sign-in lives at `/admin/login`, separate from the user auth pages. If the
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | Neon Postgres pooled connection string (or local Postgres URL) |
 | `JWT_SECRET` | ✅ | Long random string used to sign session cookies (`openssl rand -base64 32`) |
-| `ADMIN_EMAIL` | – | Operations inbox for admin email notifications (default `admin@rescron.ai`) |
+| `ADMIN_EMAIL` | – | Operations inbox for admin email notifications (default `admin@vornexchain.pro`) |
 | `CRON_SECRET` | – | If set, Vercel Cron must send `Authorization: Bearer <CRON_SECRET>` to `/api/cron/accrue` |
 
 ## Deploy to Vercel

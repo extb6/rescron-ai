@@ -66,7 +66,7 @@ export async function sendSmtpMail(
 
   try {
     await read(); // 220 greeting
-    const ehlo = await send("EHLO rescron-ai");
+    const ehlo = await send("EHLO vornexchain.pro");
     const lines = ehlo.split("\n");
     const supportsStartTls = lines.some((l) => /^250[- ]STARTTLS/i.test(l.trim()));
     const supportsAuth = lines.some((l) => /^250[- ]AUTH/i.test(l.trim()));
@@ -91,7 +91,7 @@ export async function sendSmtpMail(
         value: (data: string, cb?: (err?: Error | null) => void) => s.write(data, cb),
         configurable: true,
       });
-      await send("EHLO rescron-ai");
+      await send("EHLO vornexchain.pro");
     }
 
     if (cfg.user && cfg.pass) {

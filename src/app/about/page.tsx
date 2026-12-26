@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import {
   ArrowRight,
@@ -28,11 +29,13 @@ import { getPublicConfig, getNavSectors } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About VornexChain — Our team, offices and data centres",
   description:
     "Learn about VornexChain: our mission, leadership and teams, London head office, global data centres, roadmap and the technology behind our all-in-one financial ecosystem.",
-};
+  path: "/about",
+  keywords: ["About VornexChain", "VornexChain team", "VornexChain offices", "data centres", "company roadmap"],
+});
 
 const STATS = [
   { value: "150+", label: "Countries served" },
@@ -216,7 +219,7 @@ export default async function AboutPage() {
   const primaryHref = user ? "/app" : "/register";
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
       <Navbar
         loggedIn={Boolean(user)}
         isAdmin={user?.role === "admin"}
@@ -272,7 +275,7 @@ export default async function AboutPage() {
                 alt="VornexChain head office at Canary Wharf, London"
                 className="h-[300px] w-full object-cover sm:h-[380px] lg:h-[430px]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a14] via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
                 <div>
                   <p className="vx-on-image font-mono text-[10px] uppercase tracking-[0.18em] text-vx-accent">Global headquarters</p>
@@ -283,7 +286,7 @@ export default async function AboutPage() {
                 </span>
               </div>
             </div>
-            <div className="absolute -top-5 -left-4 hidden rounded-2xl border border-white/10 bg-[#12121c]/95 px-4 py-3 shadow-xl backdrop-blur sm:block">
+            <div className="absolute -top-5 -left-4 hidden rounded-2xl border border-white/10 bg-ink-850/95 px-4 py-3 shadow-xl backdrop-blur sm:block">
               <p className="flex items-center gap-2 text-xs font-semibold text-white">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon-lime/15 text-neon-lime">
                   <Server className="h-3.5 w-3.5" />
@@ -341,7 +344,7 @@ export default async function AboutPage() {
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-3xl border border-vx-primary/20 bg-gradient-to-br from-vx-primary/[0.12] via-[#12121c] to-vx-accent/[0.08] p-6 sm:p-7">
+            <div className="rounded-3xl border border-vx-primary/20 bg-gradient-to-br from-vx-primary/[0.12] via-ink-850 to-vx-accent/[0.08] p-6 sm:p-7">
               <p className="eyebrow">What we offer</p>
               <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">One account. Every market.</h2>
               <ul className="mt-5 space-y-3">
@@ -395,7 +398,7 @@ export default async function AboutPage() {
               compliance and client teams coordinate operations across global markets and time zones.
             </p>
             <div className="mt-7 space-y-3">
-              <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-[#12121c] px-4 py-3.5">
+              <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-ink-850 px-4 py-3.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-vx-primary" />
                 <div>
                   <p className="text-xs font-semibold text-white">{location}</p>
@@ -403,14 +406,14 @@ export default async function AboutPage() {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <a href={`mailto:${email}`} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#12121c] px-4 py-3.5 transition hover:border-vx-primary/40">
+                <a href={`mailto:${email}`} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-ink-850 px-4 py-3.5 transition hover:border-vx-primary/40">
                   <Mail className="h-4 w-4 shrink-0 text-vx-accent" />
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-wider text-slate-500">Email</p>
                     <p className="truncate text-xs font-medium text-slate-200">{email}</p>
                   </div>
                 </a>
-                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#12121c] px-4 py-3.5 transition hover:border-vx-primary/40">
+                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-ink-850 px-4 py-3.5 transition hover:border-vx-primary/40">
                   <Phone className="h-4 w-4 shrink-0 text-vx-accent" />
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-wider text-slate-500">Phone</p>
@@ -524,7 +527,7 @@ export default async function AboutPage() {
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TEAMS.map((team) => (
-              <div key={team.name} className="rounded-2xl border border-white/[0.07] bg-[#12121c] p-5 transition hover:border-vx-primary/30">
+              <div key={team.name} className="rounded-2xl border border-white/[0.07] bg-ink-850 p-5 transition hover:border-vx-primary/30">
                 <div className="flex items-center gap-3">
                   <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${team.color} text-sm font-bold text-white`}>
                     {team.initials}
@@ -603,12 +606,12 @@ export default async function AboutPage() {
                         ? "border-neon-lime/40 bg-neon-lime/15 text-neon-lime"
                         : active
                           ? "border-vx-primary/50 bg-vx-primary/20 text-vx-primary"
-                          : "border-white/15 bg-[#12121c] text-slate-500"
+                          : "border-white/15 bg-ink-850 text-slate-500"
                     }`}
                   >
                     <item.icon className="h-3.5 w-3.5" />
                   </span>
-                  <div className="rounded-2xl border border-white/[0.07] bg-[#12121c] p-4 sm:p-5">
+                  <div className="rounded-2xl border border-white/[0.07] bg-ink-850 p-4 sm:p-5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-vx-accent">{item.period}</span>
                       <span
@@ -637,7 +640,7 @@ export default async function AboutPage() {
       {/* CTA */}
       <section className="px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-5xl">
-          <div className="relative overflow-hidden rounded-3xl border border-vx-primary/25 bg-gradient-to-br from-vx-primary/20 via-[#12121c] to-vx-accent/15 px-6 py-12 text-center sm:px-12">
+          <div className="relative overflow-hidden rounded-3xl border border-vx-primary/25 bg-gradient-to-br from-vx-primary/20 via-ink-850 to-vx-accent/15 px-6 py-12 text-center sm:px-12">
             <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-vx-primary/25 blur-[100px]" />
             <div className="relative">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-vx-accent">Join us</p>

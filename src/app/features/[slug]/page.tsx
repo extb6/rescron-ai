@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/site/JsonLd";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, HelpCircle } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
@@ -14,11 +17,16 @@ import { getQuote, quotePrice } from "@/lib/market";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const feature = getFeature(slug);
-  if (!feature) return { title: "Feature not found" };
-  return { title: feature.name, description: feature.short };
+  if (!feature) return pageMetadata({ title: "Feature not found", description: "Explore VornexChain features.", path: "/features", noIndex: true });
+  return pageMetadata({
+    title: `${feature.name} — ${feature.tagline}`,
+    description: feature.short,
+    path: `/features/${slug}`,
+    keywords: [feature.name, feature.badge, feature.tagline, "VornexChain features"],
+  });
 }
 
 export default async function FeaturePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -39,6 +47,23 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className="min-h-screen bg-ink-950">
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Features", path: "/features" },
+            { name: feature.name, path: `/features/${slug}` },
+          ]),
+          {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            name: feature.name,
+            description: feature.short,
+            url: `https://www.vornexchain.pro/features/${slug}`,
+            isPartOf: { "@id": "https://www.vornexchain.pro/#website" },
+          },
+        ]}
+      />
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} />
 
       <main className="relative overflow-hidden">

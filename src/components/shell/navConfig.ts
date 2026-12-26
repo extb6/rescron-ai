@@ -98,6 +98,7 @@ export const ADMIN_NAV: NavEntry[] = [
   { href: "/admin/transfers", label: "Transfers", icon: ArrowLeftRight },
   { href: "/admin/deposits", label: "Deposit Methods", icon: CreditCard },
   { href: "/admin/withdrawals", label: "Withdrawal Methods", icon: Wallet },
+  { href: "/admin/transactions", label: "Transactions", icon: Receipt },
   { href: "/admin/kyc", label: "KYC Verification", icon: BadgeCheck },
   { href: "/admin/recovery", label: "Fund Recovery", icon: RotateCcw },
   { href: "/admin/ambassador", label: "Ambassador", icon: Handshake },

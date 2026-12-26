@@ -74,7 +74,7 @@ export function CookieBanner({
 
   return (
     <div ref={panelRef} className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-2xl sm:inset-x-auto sm:left-1/2 sm:w-[640px] sm:-translate-x-1/2">
-      <div className="relative rounded-2xl border border-vx-border bg-[#12121c] p-4 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)] sm:p-6">
+      <div className="relative rounded-2xl border border-vx-border bg-ink-850 p-4 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)] sm:p-6">
         <button
           type="button"
           aria-label="Close cookie policy"

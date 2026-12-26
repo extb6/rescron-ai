@@ -40,7 +40,7 @@ export function ReturnCalculator() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="rounded-2xl border border-vx-border bg-[#12121c] p-6 sm:p-7">
+      <div className="rounded-2xl border border-vx-border bg-ink-850 p-6 sm:p-7">
         <h3 className="text-lg font-bold text-white">Select Your Investment</h3>
 
         <p className="mt-5 text-xs font-medium text-vx-mutedfg">Choose Plan</p>
@@ -52,7 +52,7 @@ export function ReturnCalculator() {
               onClick={() => choosePlan(p.id)}
               className={`rounded-xl border p-3.5 text-left transition ${
                 plan.id === p.id
-                  ? "border-vx-primary bg-vx-primary/10 shadow-[0_0_0_1px_rgba(168,85,247,0.35)]"
+                  ? "border-vx-primary bg-vx-primary/10 shadow-[0_0_0_1px_rgba(59,140,255,0.35)]"
                   : "border-vx-border bg-vx-muted/40 hover:border-vx-primary/40"
               }`}
             >
@@ -123,11 +123,11 @@ export function ReturnCalculator() {
           step={50}
           value={safeAmount}
           onChange={(e) => setAmount(Number(e.target.value))}
-          className="mt-5 w-full accent-[#a855f7]"
+          className="mt-5 w-full accent-[#3b8cff]"
         />
       </div>
 
-      <div className="rounded-2xl border border-vx-primary/25 bg-gradient-to-br from-vx-primary/[0.14] via-[#12121c] to-vx-accent/[0.1] p-6 sm:p-7">
+      <div className="rounded-2xl border border-vx-primary/25 bg-gradient-to-br from-vx-primary/[0.14] via-ink-850 to-vx-accent/[0.1] p-6 sm:p-7">
         <h3 className="text-lg font-bold text-white">Your Projected Returns</h3>
 
         <div className="mt-6 space-y-3">

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
 import { CheckCircle2, MailCheck, XCircle } from "lucide-react";
 import { verifyEmailToken } from "@/lib/email-verify";
 import { getPublicConfig } from "@/lib/site-config";
 import { Logo } from "@/components/site/Logo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Verify Email" };
+export const metadata = privatePageMetadata("Verify Email", "Confirm your VornexChain email address.");
 
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
@@ -16,7 +17,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#05080f] px-4 py-16">
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#12121c] p-8 text-center shadow-panel">
+      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-ink-850 p-8 text-center shadow-panel">
         <Logo
           href="/"
           src={config?.favicon || "/icon.png"}

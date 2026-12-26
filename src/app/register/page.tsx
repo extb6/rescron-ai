@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { privatePageMetadata } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BadgeCheck, Gauge, Gift, Sparkles } from "lucide-react";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { getSessionUser } from "@/lib/auth";
 import { Logo } from "@/components/site/Logo";
 
-export const metadata = { title: "Create Account" };
+export const metadata = privatePageMetadata("Create Account", "Open a VornexChain account and start trading in minutes.");
 export const dynamic = "force-dynamic";
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Cpu, Sparkles, TrendingUp } from "lucide-react";
 
 const SIGNALS = [
-  { asset: "BTC/USD", name: "Bitcoin", action: "LONG", conf: 94, move: "+3.42%", color: "#a855f7" },
+  { asset: "BTC/USD", name: "Bitcoin", action: "LONG", conf: 94, move: "+3.42%", color: "#3b8cff" },
   { asset: "NVDA", name: "NVIDIA", action: "LONG", conf: 91, move: "+2.18%", color: "#8bc53f" },
   { asset: "EUR/USD", name: "Euro / Dollar", action: "SHORT", conf: 87, move: "+0.64%", color: "#2dd4a7" },
   { asset: "XAU/USD", name: "Gold Spot", action: "LONG", conf: 90, move: "+1.35%", color: "#f5c451" },

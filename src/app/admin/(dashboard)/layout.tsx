@@ -7,6 +7,10 @@ import { getPublicConfig } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  robots: { index: false, follow: false, nocache: true },
+};
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
   const [statsRes, notifications, unread, controls, config] = await Promise.all([
@@ -37,7 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         initialNotifications={notifications}
         initialUnread={unread}
         announcement={controls.maintenance_mode ? "Maintenance mode is active on the user dashboard." : ""}
-        logo={config?.logo}
+        logo={config?.favicon || "/icon.png"}
         companyName={config?.companyName}
       />
       <main className="relative mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">

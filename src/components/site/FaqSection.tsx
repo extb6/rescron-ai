@@ -63,7 +63,7 @@ export function FaqSection({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search questions and answers…"
                 aria-label="Search frequently asked questions"
-                className="h-12 w-full rounded-xl border border-vx-border bg-[#12121c] pl-11 pr-10 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-vx-primary/50"
+                className="h-12 w-full rounded-xl border border-vx-border bg-ink-850 pl-11 pr-10 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-vx-primary/50"
               />
               {query && (
                 <button
@@ -87,7 +87,7 @@ export function FaqSection({
                     className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold transition ${
                       active
                         ? "border-vx-primary/50 bg-vx-primary/15 text-white"
-                        : "border-vx-border bg-[#12121c] text-slate-400 hover:border-vx-primary/30 hover:text-white"
+                        : "border-vx-border bg-ink-850 text-slate-400 hover:border-vx-primary/30 hover:text-white"
                     }`}
                   >
                     {cat}
@@ -108,7 +108,7 @@ export function FaqSection({
               <div
                 key={faq.id}
                 className={`overflow-hidden rounded-2xl border transition ${
-                  open ? "border-vx-primary/40 bg-[#12121c]" : "border-vx-border bg-[#12121c]/70 hover:border-vx-primary/25"
+                  open ? "border-vx-primary/40 bg-ink-850" : "border-vx-border bg-ink-850/70 hover:border-vx-primary/25"
                 }`}
               >
                 <button
@@ -142,7 +142,7 @@ export function FaqSection({
             );
           })}
           {filtered.length === 0 && (
-            <div className="rounded-2xl border border-vx-border bg-[#12121c] px-5 py-10 text-center">
+            <div className="rounded-2xl border border-vx-border bg-ink-850 px-5 py-10 text-center">
               <p className="text-sm font-semibold text-white">No answers match your search.</p>
               <p className="mt-1.5 text-xs text-vx-mutedfg">
                 Try a different keyword or category, or contact our team on live chat.

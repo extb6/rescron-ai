@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import {
   ArrowRight,
   Bitcoin,
@@ -20,7 +21,12 @@ import { getPublicConfig, getNavSectors } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Trade Sectors" };
+export const metadata = pageMetadata({
+  title: "Trade Sectors",
+  description: "Browse every VornexChain trade sector — stocks & ETFs, crypto assets, real estate, fixed income, commodities, business & startups, arts & collectibles, gaming & esports and cash & savings.",
+  path: "/trade-sectors",
+  keywords: ["trade sectors", "sector investing", "stocks and ETFs", "real estate investing", "commodities"],
+});
 
 type Sector = { slug: string; name: string; blurb: string; icon: LucideIcon; tags: string[]; accent: string };
 
@@ -108,7 +114,7 @@ export default async function TradeSectorsPage() {
   const primaryHref = user ? "/app/markets" : "/register";
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={navSectors} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-20 sm:px-6 sm:py-24">
@@ -135,7 +141,7 @@ export default async function TradeSectorsPage() {
               key={s.slug}
               id={s.slug}
               href={`/sectors/${s.slug}`}
-              className="group scroll-mt-24 rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:-translate-y-0.5 hover:border-vx-primary/45"
+              className="group scroll-mt-24 rounded-2xl border border-vx-border bg-ink-850 p-6 transition hover:-translate-y-0.5 hover:border-vx-primary/45"
             >
               <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${s.accent} to-transparent`}>
                 <s.icon className="h-5 w-5" />
@@ -157,7 +163,7 @@ export default async function TradeSectorsPage() {
         </div>
       </section>
 
-      <section className="border-t border-white/[0.06] bg-gradient-to-r from-vx-primary/[0.12] via-[#12121c] to-vx-accent/[0.12] px-4 py-14 sm:px-6">
+      <section className="border-t border-white/[0.06] bg-gradient-to-r from-vx-primary/[0.12] via-ink-850 to-vx-accent/[0.12] px-4 py-14 sm:px-6">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-6 text-center sm:flex-row sm:text-left">
           <div>
             <h2 className="text-2xl font-bold text-white sm:text-3xl">Ready to trade every sector?</h2>

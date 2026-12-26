@@ -27,6 +27,6 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/rescron
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/vornexchain
           JWT_SECRET: ci-build-secret-not-used-at-runtime
           NEXT_TELEMETRY_DISABLED: "1"

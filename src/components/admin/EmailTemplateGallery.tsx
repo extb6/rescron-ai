@@ -39,7 +39,7 @@ export function EmailTemplateGallery({ baseUrl }: { baseUrl: string }) {
           </button>
         ))}
       </div>
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#050812]">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-ink-950">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
           <p className="font-mono text-[11px] text-slate-400">{EMAIL_EVENTS[selected].label} · {EMAIL_EVENTS[selected].category}</p>
           <span className="badge border-brand/30 bg-brand/10 text-brand-bright">Logo centered · 168 × 36</span>
@@ -48,7 +48,7 @@ export function EmailTemplateGallery({ baseUrl }: { baseUrl: string }) {
           key={selected}
           title={`${EMAIL_EVENTS[selected].label} email preview`}
           srcDoc={html}
-          className="h-[580px] w-full border-0 bg-[#050812]"
+          className="h-[580px] w-full border-0 bg-ink-950"
         />
       </div>
     </div>

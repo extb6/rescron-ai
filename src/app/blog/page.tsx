@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import { ArrowRight, CalendarDays, Newspaper, UserRound } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
@@ -8,10 +9,12 @@ import { getPublicConfig, getNavSectors } from "@/lib/site-config";
 import { getPublishedPosts } from "@/lib/blog";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Blog",
+export const metadata = pageMetadata({
+  title: "Blog & Market Insights",
   description: "Market insights, product updates and trading education from the VornexChain desk.",
-};
+  path: "/blog",
+  keywords: ["trading blog", "market insights", "trading education", "VornexChain news"],
+});
 
 export default async function BlogIndexPage() {
   const [user, config, sectors, posts] = await Promise.all([
@@ -23,7 +26,7 @@ export default async function BlogIndexPage() {
   const [featured, ...rest] = posts;
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={sectors} />
 
       <section className="border-b border-white/[0.06] px-4 py-14 sm:px-6 sm:py-16">
@@ -40,7 +43,7 @@ export default async function BlogIndexPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         {posts.length === 0 ? (
-          <div className="rounded-2xl border border-vx-border bg-[#12121c] p-12 text-center">
+          <div className="rounded-2xl border border-vx-border bg-ink-850 p-12 text-center">
             <Newspaper className="mx-auto h-8 w-8 text-slate-600" />
             <p className="mt-3 text-sm text-vx-mutedfg">No articles published yet. Check back soon.</p>
           </div>
@@ -49,13 +52,13 @@ export default async function BlogIndexPage() {
             {featured && (
               <Link
                 href={`/blog/${featured.slug}`}
-                className="group grid overflow-hidden rounded-3xl border border-vx-border bg-[#12121c] transition hover:border-vx-primary/45 lg:grid-cols-2"
+                className="group grid overflow-hidden rounded-3xl border border-vx-border bg-ink-850 transition hover:border-vx-primary/45 lg:grid-cols-2"
               >
                 <div className="relative aspect-[16/9] overflow-hidden bg-vx-primary/10 lg:aspect-auto">
                   {featured.cover_image ? (
                     <img src={featured.cover_image} alt={featured.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                   ) : (
-                    <div className="flex h-full min-h-[220px] items-center justify-center bg-gradient-to-br from-vx-primary/30 via-[#12121c] to-vx-accent/20">
+                    <div className="flex h-full min-h-[220px] items-center justify-center bg-gradient-to-br from-vx-primary/30 via-ink-850 to-vx-accent/20">
                       <Newspaper className="h-12 w-12 text-vx-primary" />
                     </div>
                   )}
@@ -81,7 +84,7 @@ export default async function BlogIndexPage() {
                   <Link
                     key={post.id}
                     href={`/blog/${post.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-vx-border bg-[#12121c] transition hover:-translate-y-0.5 hover:border-vx-primary/45"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-vx-border bg-ink-850 transition hover:-translate-y-0.5 hover:border-vx-primary/45"
                   >
                     <div className="relative aspect-[16/9] overflow-hidden bg-vx-primary/10">
                       {post.cover_image ? (

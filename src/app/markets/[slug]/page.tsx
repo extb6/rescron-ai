@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BarChart3, Clock, Gauge, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
@@ -14,11 +16,16 @@ import { compactNum, money } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const inst = getInstrumentBySlug(slug);
-  if (!inst) return { title: "Market not found" };
-  return { title: `${inst.symbol} — ${inst.shortName}`, description: inst.description };
+  if (!inst) return pageMetadata({ title: "Market not found", description: "Explore live markets on VornexChain.", path: "/markets", noIndex: true });
+  return pageMetadata({
+    title: `${inst.symbol} — ${inst.shortName}`,
+    description: inst.description,
+    path: `/markets/${slug}`,
+    keywords: [inst.symbol, inst.shortName, `trade ${inst.symbol}`, "live price", inst.category],
+  });
 }
 
 export default async function InstrumentPage({ params }: { params: Promise<{ slug: string }> }) {

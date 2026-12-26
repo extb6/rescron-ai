@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Globe, Loader2, Search } from "lucide-react";
+import { Check, ChevronDown, Globe, Languages, Loader2, Search } from "lucide-react";
 import { useTranslator } from "./TranslatorProvider";
 
-export function LanguageSwitcher({ variant = "compact", className = "" }: { variant?: "compact" | "full"; className?: string }) {
+export function LanguageSwitcher({
+  variant = "compact",
+  className = "",
+  placement = "down",
+}: {
+  variant?: "compact" | "icon" | "full";
+  className?: string;
+  placement?: "down" | "up";
+}) {
   const { lang, setLang, translating, languages } = useTranslator();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -76,32 +84,65 @@ export function LanguageSwitcher({ variant = "compact", className = "" }: { vari
     );
   }
 
+  const isIconOnly = variant === "icon";
+
   return (
     <div ref={ref} className={`relative ${className}`} data-no-translate>
       <button
         type="button"
-        aria-label="Change language"
+        aria-label={`Change language${current ? ` (current: ${current.name})` : ""}`}
+        title="Change language"
         aria-expanded={open}
+        aria-haspopup="listbox"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 text-xs font-medium text-slate-300 transition hover:border-brand/40 hover:text-white"
+        className={
+          isIconOnly
+            ? `relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-brand/40 hover:text-white ${
+                open ? "border-brand/50 text-white" : "text-slate-300"
+              }`
+            : "inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 text-xs font-medium text-slate-300 transition hover:border-brand/40 hover:text-white"
+        }
       >
-        {translating ? <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-bright" /> : <span className="text-sm leading-none">{current?.flag ?? "🌐"}</span>}
-        <span className="hidden xl:inline">{current?.code.toUpperCase() ?? "EN"}</span>
-        <ChevronDown className={`h-3 w-3 transition ${open ? "rotate-180" : ""}`} />
+        {translating ? (
+          <Loader2 className="h-4 w-4 animate-spin text-brand-bright" />
+        ) : (
+          <Languages className={`h-4 w-4 ${lang !== "en" ? "text-brand-bright" : ""}`} />
+        )}
+        {isIconOnly ? (
+          lang !== "en" && (
+            <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-brand-bright shadow-[0_0_8px_rgba(91,168,255,0.9)]" />
+          )
+        ) : (
+          <>
+            <span className="text-sm leading-none">{current?.flag ?? "🌐"}</span>
+            <span className="hidden xl:inline">{current?.code.toUpperCase() ?? "EN"}</span>
+            <ChevronDown className={`h-3 w-3 transition ${open ? "rotate-180" : ""}`} />
+          </>
+        )}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-[90] mt-2 w-[290px] overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel">
+        <div
+          className={`absolute right-0 z-[90] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel ${
+            placement === "up" ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
+        >
           <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-2.5">
-            <Globe className="h-3.5 w-3.5 text-slate-500" />
+            <Globe className="h-3.5 w-3.5 shrink-0 text-brand-bright" />
             <input
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search language…"
+              aria-label="Search language"
               className="w-full bg-transparent text-xs text-white outline-none placeholder:text-slate-500"
             />
+            {current && (
+              <span className="shrink-0 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-400">
+                {current.code}
+              </span>
+            )}
           </div>
-          <div className="max-h-[300px] overflow-y-auto p-1.5">
+          <div className="max-h-[300px] overflow-y-auto p-1.5" role="listbox" aria-label="Languages">
             {filtered.length === 0 ? (
               <p className="px-3 py-6 text-center text-xs text-slate-500">No language found.</p>
             ) : (
@@ -111,6 +152,8 @@ export function LanguageSwitcher({ variant = "compact", className = "" }: { vari
                   <button
                     key={l.code}
                     type="button"
+                    role="option"
+                    aria-selected={active}
                     onClick={() => {
                       setLang(l.code);
                       setOpen(false);

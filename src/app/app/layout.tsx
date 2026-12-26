@@ -10,6 +10,10 @@ import { getPublicConfig } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  robots: { index: false, follow: false, nocache: true },
+};
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   await accrueUser(user.id).catch(() => {});

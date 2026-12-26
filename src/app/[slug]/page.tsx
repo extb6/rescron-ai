@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
@@ -14,13 +16,16 @@ export function generateStaticParams() {
   return SITE_PAGES.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const page = getSitePage(slug);
-  return {
-    title: page?.title ?? "VornexChain",
-    description: page?.intro,
-  };
+  if (!page) return pageMetadata({ title: "Page not found", description: "The page you requested could not be found.", path: `/${slug}`, noIndex: true });
+  return pageMetadata({
+    title: page.title,
+    description: page.intro,
+    path: `/${slug}`,
+    keywords: [page.title, page.eyebrow, "VornexChain", page.slug],
+  });
 }
 
 export default async function SiteInfoPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -32,7 +37,7 @@ export default async function SiteInfoPage({ params }: { params: Promise<{ slug:
   const primaryHref = user ? "/app" : "/register";
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-16 sm:px-6 sm:py-20">
@@ -79,7 +84,7 @@ export default async function SiteInfoPage({ params }: { params: Promise<{ slug:
           ))}
 
           {slug === "contact" && (
-            <div className="rounded-2xl border border-vx-primary/25 bg-gradient-to-r from-vx-primary/[0.12] via-[#12121c] to-vx-accent/[0.12] p-6">
+            <div className="rounded-2xl border border-vx-primary/25 bg-gradient-to-r from-vx-primary/[0.12] via-ink-850 to-vx-accent/[0.12] p-6">
               <p className="text-sm font-semibold text-white">Prefer email?</p>
               <p className="mt-1 text-sm text-vx-mutedfg">
                 Write to{" "}

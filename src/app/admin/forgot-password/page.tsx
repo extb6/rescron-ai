@@ -3,7 +3,7 @@ import { AdminAuthShell } from "@/components/auth/AdminAuthShell";
 import { AdminForgotForm } from "@/components/auth/AdminAuthForms";
 import { hasAdminAccount } from "@/lib/auth";
 
-export const metadata = { title: "Admin Password Reset" };
+export const metadata = { title: "Admin Password Reset", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminForgotPasswordPage() {

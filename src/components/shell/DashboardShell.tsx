@@ -295,7 +295,7 @@ export function DashboardShell({
               aria-hidden={!isAdminMode}
               className={
                 isAdminMode
-                  ? "h-7 w-auto max-w-[150px] object-contain sm:h-8"
+                  ? "h-8 w-8 rounded-lg object-contain sm:h-9 sm:w-9"
                   : "h-7 w-7 object-contain sm:h-8 sm:w-8"
               }
             />
@@ -308,7 +308,7 @@ export function DashboardShell({
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             <ThemeSwitcher />
-            {!isAdminMode && <LanguageSwitcher />}
+            {!isAdminMode && <LanguageSwitcher variant="icon" />}
 
             {/* Notification bell (admin only) */}
             {isAdminMode && (
@@ -341,7 +341,7 @@ export function DashboardShell({
                   setProfileOpen((v) => !v);
                   setNotifOpen(false);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand/30 bg-gradient-to-br from-brand/25 to-neon-violet/20 text-xs font-bold text-white transition hover:border-brand/60"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-brand text-xs font-bold text-white shadow-[0_0_18px_-4px_rgba(139,92,246,0.8)] transition hover:border-violet-300/60"
               >
                 {name.slice(0, 1).toUpperCase()}
               </button>
@@ -350,7 +350,7 @@ export function DashboardShell({
                 <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel">
                   <div className="border-b border-white/[0.07] px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-brand/20 text-sm font-bold text-white">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-brand text-sm font-bold text-white">
                         {name.slice(0, 1).toUpperCase()}
                       </span>
                       <div className="min-w-0">
@@ -531,7 +531,7 @@ export function DashboardShell({
                   aria-hidden={!isAdminMode}
                   className={
                     isAdminMode
-                      ? "h-7 w-auto max-w-[160px] object-contain"
+                      ? "h-8 w-8 rounded-lg object-contain"
                       : "h-7 w-7 object-contain"
                   }
                 />

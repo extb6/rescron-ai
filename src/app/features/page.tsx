@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
@@ -9,11 +10,13 @@ import { FEATURES, FEATURE_NAV, FEATURE_BY_SLUG } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Features — Ten markets, one account",
   description:
     "Explore every VornexChain feature: stocks, ETFs, bonds, commodities, crypto, forex, futures and margin trading — each with its own workflow and interactive simulator.",
-};
+  path: "/features",
+  keywords: ["trading features", "stocks and ETFs", "bonds", "commodities", "crypto", "forex", "futures", "margin trading"],
+});
 
 const GROUP_COLORS: Record<string, string> = {
   Invest: "#5ba8ff",

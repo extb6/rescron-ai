@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
@@ -9,10 +10,12 @@ import { getSectorSettings } from "@/lib/plans";
 import { TRADE_SECTORS } from "@/lib/sectors";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Trade Sectors",
   description: "Explore every trade sector on the platform — what each sector does, how it earns and the loyalty level required.",
-};
+  path: "/sectors",
+  keywords: ["trade sectors", "stocks and ETFs", "crypto assets", "fixed income", "real estate", "commodities"],
+});
 
 export default async function SectorsIndexPage() {
   const [user, config, sectors, rows] = await Promise.all([
@@ -24,7 +27,7 @@ export default async function SectorsIndexPage() {
   const settingBySlug = new Map(rows.map((r) => [r.slug, r]));
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={sectors} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-16 sm:px-6 sm:py-20">
@@ -56,7 +59,7 @@ export default async function SectorsIndexPage() {
               <Link
                 key={s.slug}
                 href={`/sectors/${s.slug}`}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:-translate-y-0.5 hover:border-vx-primary/45"
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-vx-border bg-ink-850 p-6 transition hover:-translate-y-0.5 hover:border-vx-primary/45"
               >
                 <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-20 blur-2xl transition group-hover:opacity-35" style={{ background: s.accent }} />
                 <div className="flex items-center justify-between">

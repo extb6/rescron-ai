@@ -33,14 +33,19 @@ import { getSessionUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { getPublicConfig, getNavSectors, parseHomepage } from "@/lib/site-config";
 import { getRecommendedPlans, getSectorSettings, featureName, planAmountLabel, payoutFrequencyLabel, type Plan } from "@/lib/plans";
+import { JsonLd } from "@/components/site/JsonLd";
+import { pageMetadata, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: { absolute: "VornexChain - All-in-One Financial Ecosystem" },
+export const metadata = pageMetadata({
+  title: "VornexChain - All-in-One Financial Ecosystem",
+  absoluteTitle: true,
   description:
-    "Trade Stocks, Forex, and Crypto Futures with up to 100x leverage on our institutional matching engine.",
-};
+    "Trade stocks, ETFs, bonds, forex, crypto futures and commodities from one secure account. Institutional-grade execution, managed auto-trading plans and 24/7 support.",
+  path: "/",
+  keywords: ["VornexChain", "trade stocks online", "forex trading platform", "crypto futures", "auto trading plans"],
+});
 
 const XCHAIN_FEATURES: { icon: LucideIcon; title: string; body: string; color: string }[] = [
   {
@@ -194,7 +199,13 @@ export default async function HomePage() {
   const videoUrl = content.videoUrl || config?.videoUrl || "";
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
+      <JsonLd
+        data={[
+          organizationJsonLd(config?.socials ?? [], config?.email || "support@vornexchain.pro"),
+          websiteJsonLd(),
+        ]}
+      />
       <Navbar
         loggedIn={Boolean(user)}
         isAdmin={user?.role === "admin"}
@@ -206,7 +217,7 @@ export default async function HomePage() {
       <HeroSlides primaryHref={primaryHref} content={content} />
 
       {/* Direct access + launch buttons + video */}
-      <section className="border-y border-white/[0.06] bg-[#0a0a14] px-4 py-16 sm:px-6 sm:py-20">
+      <section className="border-y border-white/[0.06] bg-ink-950 px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-5xl text-center">
           <p className="mx-auto max-w-3xl text-base leading-relaxed text-vx-mutedfg sm:text-lg">{content.intro}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -229,7 +240,7 @@ export default async function HomePage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Watch ${content.videoTitle}`}
-              className="group relative mt-10 block overflow-hidden rounded-2xl border border-vx-border bg-black shadow-[0_40px_120px_-40px_rgba(168,85,247,0.35)]"
+              className="group relative mt-10 block overflow-hidden rounded-2xl border border-vx-border bg-black shadow-[0_40px_120px_-40px_rgba(59,140,255,0.35)]"
             >
               <div className="aspect-video">
                 <img
@@ -239,7 +250,7 @@ export default async function HomePage() {
                 />
               </div>
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/50 via-transparent to-black/20">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-vx-primary to-vx-accent text-white shadow-[0_16px_50px_-10px_rgba(168,85,247,0.95)] transition group-hover:scale-110">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-vx-primary to-vx-accent text-white shadow-[0_16px_50px_-10px_rgba(59,140,255,0.95)] transition group-hover:scale-110">
                   <Play className="ml-1 h-7 w-7 fill-current" />
                 </span>
               </div>
@@ -266,7 +277,7 @@ export default async function HomePage() {
           <div className="mt-12 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="grid gap-4 sm:grid-cols-2">
               {XCHAIN_FEATURES.map((f) => (
-                <div key={f.title} className="rounded-2xl border border-vx-border bg-[#12121c] p-5 transition hover:border-vx-primary/40">
+                <div key={f.title} className="rounded-2xl border border-vx-border bg-ink-850 p-5 transition hover:border-vx-primary/40">
                   <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${f.color}`}>
                     <f.icon className="h-5 w-5" />
                   </span>
@@ -280,12 +291,12 @@ export default async function HomePage() {
               <img
                 src="/images/xchain-ai.png"
                 alt="Xchain AI neural network"
-                className="relative w-full rounded-3xl border border-vx-primary/20 object-cover shadow-[0_40px_120px_-30px_rgba(168,85,247,0.55)]"
+                className="relative w-full rounded-3xl border border-vx-primary/20 object-cover shadow-[0_40px_120px_-30px_rgba(59,140,255,0.55)]"
               />
             </div>
           </div>
 
-          <div className="mt-14 grid grid-cols-2 gap-6 rounded-2xl border border-vx-border bg-gradient-to-r from-vx-primary/[0.12] via-[#12121c] to-vx-accent/[0.12] p-7 sm:p-9 lg:grid-cols-4">
+          <div className="mt-14 grid grid-cols-2 gap-6 rounded-2xl border border-vx-border bg-gradient-to-r from-vx-primary/[0.12] via-ink-850 to-vx-accent/[0.12] p-7 sm:p-9 lg:grid-cols-4">
             {XCHAIN_STATS.map(([value, label]) => (
               <div key={label} className="text-center">
                 <p className="bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text font-mono text-2xl font-bold text-transparent sm:text-3xl">
@@ -299,12 +310,12 @@ export default async function HomePage() {
       </section>
 
       {/* SpotGride Bots */}
-      <section id="bots" className="border-y border-white/[0.06] bg-gradient-to-b from-[#0e0b1d] to-[#0a0a14] px-4 py-20 sm:px-6 sm:py-28">
+      <section id="bots" className="border-y border-white/[0.06] bg-gradient-to-b from-ink-900 to-ink-950 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHeading title={<>{content.botsTitle}</>} subtitle={content.botsSubtitle} />
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {BOT_POINTS.map((p) => (
-              <div key={p.title} className="rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:border-vx-primary/40">
+              <div key={p.title} className="rounded-2xl border border-vx-border bg-ink-850 p-6 transition hover:border-vx-primary/40">
                 <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${p.color}`}>
                   <p.icon className="h-5 w-5" />
                 </span>
@@ -337,7 +348,7 @@ export default async function HomePage() {
             <div>
               <div className="space-y-3">
                 {FUTURES_POINTS.map((p) => (
-                  <div key={p.title} className="flex gap-4 rounded-xl border border-vx-border bg-[#12121c]/80 p-4">
+                  <div key={p.title} className="flex gap-4 rounded-xl border border-vx-border bg-ink-850/80 p-4">
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${p.color}`}>
                       <p.icon className="h-5 w-5" />
                     </span>
@@ -356,7 +367,7 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="rounded-2xl border border-vx-border bg-[#12121c] p-6 sm:p-7">
+            <div className="rounded-2xl border border-vx-border bg-ink-850 p-6 sm:p-7">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-bold text-white">Live Futures Performance</h3>
                 <span className="rounded-full border border-vx-border bg-vx-bg px-2.5 py-1 text-[10px] text-vx-mutedfg">Last 24h</span>
@@ -417,8 +428,8 @@ export default async function HomePage() {
                 <div
                   key={p.id}
                   className={`relative flex flex-col rounded-2xl border ${
-                    i === 1 ? "border-vx-primary/60 shadow-[0_0_60px_-18px_rgba(168,85,247,0.65)]" : "border-vx-border"
-                  } bg-gradient-to-b ${i === 1 ? "from-vx-primary/25 via-vx-primary/5" : "from-vx-primary/10 via-transparent"} to-[#12121c] p-6`}
+                    i === 1 ? "border-vx-primary/60 shadow-[0_0_60px_-18px_rgba(59,140,255,0.65)]" : "border-vx-border"
+                  } bg-gradient-to-b ${i === 1 ? "from-vx-primary/25 via-vx-primary/5" : "from-vx-primary/10 via-transparent"} to-ink-850 p-6`}
                 >
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-vx-border bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-vx-mutedfg">
                     <Layers className="h-3 w-3 text-vx-primary" /> {sectorName}
@@ -488,7 +499,7 @@ export default async function HomePage() {
       </section>
 
       {/* Calculator */}
-      <section id="calculator" className="border-y border-white/[0.06] bg-gradient-to-b from-[#0e0b1d] to-[#0a0a14] px-4 py-20 sm:px-6 sm:py-28">
+      <section id="calculator" className="border-y border-white/[0.06] bg-gradient-to-b from-ink-900 to-ink-950 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             title={
@@ -525,7 +536,7 @@ export default async function HomePage() {
       </section>
 
       {/* Regulated */}
-      <section id="regulated" className="border-y border-white/[0.06] bg-[#0c0b18] px-4 py-20 sm:px-6 sm:py-28">
+      <section id="regulated" className="border-y border-white/[0.06] bg-ink-900 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             title={
@@ -539,7 +550,7 @@ export default async function HomePage() {
 
           <div className="mt-10 grid gap-3 sm:grid-cols-2">
             {COMPLIANCE.map((item) => (
-              <div key={item} className="flex items-center gap-3 rounded-xl border border-vx-border bg-[#12121c] px-4 py-3.5 text-sm text-slate-200">
+              <div key={item} className="flex items-center gap-3 rounded-xl border border-vx-border bg-ink-850 px-4 py-3.5 text-sm text-slate-200">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" /> {item}
               </div>
             ))}
@@ -547,7 +558,7 @@ export default async function HomePage() {
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {DOCUMENTS.map((d) => (
-              <div key={d.title} className="rounded-2xl border border-vx-border bg-[#12121c] p-6">
+              <div key={d.title} className="rounded-2xl border border-vx-border bg-ink-850 p-6">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-vx-primary/15 text-vx-primary">
                   <d.icon className="h-5 w-5" />
                 </span>
@@ -573,7 +584,7 @@ export default async function HomePage() {
             {content.whyChoose.map((w, i) => {
               const Icon = WHY_ICONS[i % WHY_ICONS.length];
               return (
-                <div key={`${w.title}-${i}`} className="rounded-2xl border border-vx-border bg-[#12121c] p-6 transition hover:border-vx-primary/40">
+                <div key={`${w.title}-${i}`} className="rounded-2xl border border-vx-border bg-ink-850 p-6 transition hover:border-vx-primary/40">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-vx-primary/15 text-vx-primary">
                     <Icon className="h-5 w-5" />
                   </span>
@@ -587,7 +598,7 @@ export default async function HomePage() {
       </section>
 
       {/* Testimonials */}
-      <section className="border-t border-white/[0.06] bg-gradient-to-b from-[#0e0b1d] to-[#0a0a14] px-4 py-20 sm:px-6 sm:py-28">
+      <section className="border-t border-white/[0.06] bg-gradient-to-b from-ink-900 to-ink-950 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             title={
@@ -605,7 +616,7 @@ export default async function HomePage() {
 
       {/* Closing CTA */}
       <section className="px-4 pb-20 sm:px-6 sm:pb-24">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-vx-primary/25 bg-gradient-to-r from-vx-primary/20 via-[#12121c] to-vx-accent/15 p-8 text-center sm:p-12">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-vx-primary/25 bg-gradient-to-r from-vx-primary/20 via-ink-850 to-vx-accent/15 p-8 text-center sm:p-12">
           <Sparkles className="mx-auto h-7 w-7 text-vx-accent" />
           <h2 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">{content.ctaTitle}</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-vx-mutedfg">{content.ctaBody}</p>

@@ -51,7 +51,7 @@ export default async function AdminEmailsPage() {
         <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold text-white"><Mail className="h-4 w-4 text-brand-bright" /> Delivery configuration</h2>
         <EmailConfigForm
           config={{
-            admin_email: settings.admin_email || "admin@rescron.ai",
+            admin_email: settings.admin_email || "admin@vornexchain.pro",
             email_from: settings.email_from || "no-reply@vornexchain.pro",
             email_from_name: settings.email_from_name || "VornexChain",
             support_email: settings.support_email || "support@vornexchain.pro",

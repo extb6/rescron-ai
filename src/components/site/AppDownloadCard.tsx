@@ -12,10 +12,10 @@ export function AppDownloadCard() {
   return (
     <section
       aria-labelledby="download-app-title"
-      className="border-t border-white/[0.06] bg-[#0a0a14] px-5 pb-12 pt-10 sm:px-8"
+      className="border-t border-white/[0.06] bg-ink-950 px-5 pb-12 pt-10 sm:px-8"
     >
       <div className="mx-auto w-full max-w-[1280px]">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#12121c] p-6 shadow-panel sm:p-8">
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-ink-850 p-6 shadow-panel sm:p-8">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand/20 blur-3xl"

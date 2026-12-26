@@ -9,7 +9,7 @@ const COOKIE_NAME = "rc_session";
 const MAX_AGE = 60 * 60 * 24 * 7;
 
 function secretKey(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "rescron-dev-secret-change-me";
+  const secret = process.env.JWT_SECRET || "vornexchain-dev-secret-change-me";
   return new TextEncoder().encode(secret);
 }
 

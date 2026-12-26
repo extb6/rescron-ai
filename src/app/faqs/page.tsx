@@ -1,4 +1,5 @@
 import { Navbar } from "@/components/site/Navbar";
+import { pageMetadata } from "@/lib/seo";
 import { Footer } from "@/components/site/Footer";
 import { FaqSection } from "@/components/site/FaqSection";
 import { BlogSlider } from "@/components/site/BlogSlider";
@@ -6,12 +7,16 @@ import { CookieBanner } from "@/components/site/CookieBanner";
 import { getSessionUser } from "@/lib/auth";
 import { getPublicConfig, getNavSectors } from "@/lib/site-config";
 import { getFaqs, getPublishedPosts } from "@/lib/blog";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbJsonLd, absoluteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "FAQs",
+export const metadata = pageMetadata({
+  title: "Frequently Asked Questions",
   description: "Comprehensive answers about accounts, deposits, withdrawals, plans, SpotGride Bots, Trade Portfolio, KYC, fund recovery, security, troubleshooting and new feature releases.",
-};
+  path: "/faqs",
+  keywords: ["VornexChain FAQ", "withdrawal help", "KYC verification", "fund recovery", "account security"],
+});
 
 export default async function FaqsPage() {
   const [user, config, sectors, faqs, posts] = await Promise.all([
@@ -23,7 +28,25 @@ export default async function FaqsPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#0a0a14] text-white">
+    <div className="min-h-screen bg-ink-950 text-white">
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "FAQs", path: "/faqs" },
+          ]),
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "@id": `${absoluteUrl("/faqs")}#faq`,
+            mainEntity: faqs.slice(0, 120).map((f) => ({
+              "@type": "Question",
+              name: f.question,
+              acceptedAnswer: { "@type": "Answer", text: f.answer },
+            })),
+          },
+        ]}
+      />
       <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={sectors} />
 
       <section className="border-b border-white/[0.06] px-4 py-14 sm:px-6 sm:py-16">

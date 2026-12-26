@@ -3,7 +3,7 @@ import { AdminAuthShell } from "@/components/auth/AdminAuthShell";
 import { AdminLoginForm } from "@/components/auth/AdminAuthForms";
 import { getSessionUser, hasAdminAccount } from "@/lib/auth";
 
-export const metadata = { title: "Admin Sign In" };
+export const metadata = { title: "Admin Sign In", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage({

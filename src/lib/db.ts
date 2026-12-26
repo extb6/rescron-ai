@@ -67,7 +67,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   transfers_enabled: "true",
   plans_enabled: "true",
   referral_pct: "5",
-  admin_email: "admin@rescron.ai",
+  admin_email: "admin@vornexchain.pro",
   email_from: "no-reply@vornexchain.pro",
   email_from_name: "VornexChain",
   email_enabled: "true",
@@ -737,6 +737,12 @@ async function initSchema(): Promise<void> {
     await client.query("UPDATE users SET admin_role = 'super_admin' WHERE role = 'admin' AND admin_role = ''");
     await client.query("ALTER TABLE portfolio_trades ADD COLUMN IF NOT EXISTS paused_ms BIGINT NOT NULL DEFAULT 0");
     await client.query("ALTER TABLE portfolio_trades ADD COLUMN IF NOT EXISTS admin_note TEXT NOT NULL DEFAULT ''");
+    // Rebrand legacy Rescron AI defaults stored in settings.
+    await client.query("UPDATE settings SET value = 'admin@vornexchain.pro' WHERE key = 'admin_email' AND value = 'admin@rescron.ai'");
+    await client.query("UPDATE settings SET value = 'VornexChain' WHERE key = 'company_name' AND value IN ('Rescron AI', 'Rescron')");
+    await client.query(
+      "UPDATE settings SET value = 'VornexChain - All-in-One Financial Ecosystem' WHERE key = 'company_title' AND value ILIKE '%rescron%'",
+    );
     await client.query(
       `UPDATE referral_levels SET bonus_name = CASE level
          WHEN 1 THEN 'First Spark Bonus'

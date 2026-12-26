@@ -70,7 +70,7 @@ export function Testimonials() {
           {visible.map((t, i) => (
             <article
               key={`${t.name}-${i}`}
-              className={`${i > 0 ? "hidden md:block" : ""} rounded-2xl border border-vx-border bg-[#12121c] p-6`}
+              className={`${i > 0 ? "hidden md:block" : ""} rounded-2xl border border-vx-border bg-ink-850 p-6`}
             >
               <Quote className="h-8 w-8 text-vx-primary/80" />
               <div className="mt-3 flex gap-1 text-amber-400" aria-label="5 out of 5 stars">
@@ -97,7 +97,7 @@ export function Testimonials() {
             type="button"
             onClick={prev}
             aria-label="Previous testimonials"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-vx-border bg-[#12121c] text-slate-300 transition hover:border-vx-primary/60 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-vx-border bg-ink-850 text-slate-300 transition hover:border-vx-primary/60 hover:text-white"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -118,7 +118,7 @@ export function Testimonials() {
             type="button"
             onClick={next}
             aria-label="Next testimonials"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-vx-border bg-[#12121c] text-slate-300 transition hover:border-vx-primary/60 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-vx-border bg-ink-850 text-slate-300 transition hover:border-vx-primary/60 hover:text-white"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

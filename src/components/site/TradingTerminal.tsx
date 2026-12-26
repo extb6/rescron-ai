@@ -34,7 +34,7 @@ export function TradingTerminal() {
 
   return (
     <div>
-      <div className="overflow-hidden rounded-2xl border border-vx-border bg-[#0e0e18] shadow-[0_40px_120px_-40px_rgba(168,85,247,0.35)]">
+      <div className="overflow-hidden rounded-2xl border border-vx-border bg-ink-900 shadow-[0_40px_120px_-40px_rgba(59,140,255,0.35)]">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <span className="flex gap-1.5">
@@ -51,7 +51,7 @@ export function TradingTerminal() {
 
         <div className="grid grid-cols-2 gap-px border-b border-white/[0.06] bg-white/[0.04] sm:grid-cols-3 lg:grid-cols-6">
           {QUOTES.map((q) => (
-            <div key={q.pair} className="bg-[#0e0e18] px-4 py-3">
+            <div key={q.pair} className="bg-ink-900 px-4 py-3">
               <p className="text-[10px] font-medium text-vx-mutedfg">{q.pair}</p>
               <p className="mt-1 font-mono text-sm font-semibold text-white">{q.price}</p>
               <p className={`mt-0.5 font-mono text-[10px] ${q.up ? "text-emerald-400" : "text-rose-400"}`}>{q.change}</p>
@@ -87,11 +87,11 @@ export function TradingTerminal() {
             <svg viewBox="0 0 800 240" preserveAspectRatio="none" className="h-full w-full" role="img" aria-label="BTC/USDT price chart">
               <defs>
                 <linearGradient id="vxChartArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#a855f7" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#3b8cff" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#3b8cff" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id="vxChartLine" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#a855f7" />
+                  <stop offset="0%" stopColor="#3b8cff" />
                   <stop offset="100%" stopColor="#06b6d4" />
                 </linearGradient>
               </defs>
@@ -125,7 +125,7 @@ export function TradingTerminal() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((f) => (
-          <div key={f.title} className="rounded-2xl border border-vx-border bg-[#12121c] p-5 transition hover:border-vx-primary/40">
+          <div key={f.title} className="rounded-2xl border border-vx-border bg-ink-850 p-5 transition hover:border-vx-primary/40">
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-vx-primary/15 text-vx-primary">
               <f.icon className="h-5 w-5" />
             </span>

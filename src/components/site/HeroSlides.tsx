@@ -82,7 +82,7 @@ export function HeroSlides({
   const active = slides[activeIndex];
 
   return (
-    <section className="relative isolate flex min-h-[calc(100svh-72px)] flex-col justify-center overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pb-20">
+    <section className="vx-hero relative isolate flex min-h-[calc(100svh-72px)] flex-col justify-center overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pb-20">
       {/* Synced background slides */}
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
         {slides.map((slide, i) => (
@@ -104,7 +104,7 @@ export function HeroSlides({
         <h1 className="text-[2.7rem] font-black leading-[0.98] tracking-[-0.03em] text-white sm:text-6xl md:text-7xl lg:text-[5.5rem]">
           {c.heroHeading}
           <br />
-          <span className="bg-gradient-to-r from-vx-primary via-[#8b5cf6] to-vx-accent bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-vx-primary via-[#5ba8ff] to-vx-accent bg-clip-text text-transparent">
             {typed}
           </span>
           <span className="ml-1 inline-block animate-pulse font-light text-vx-primary">_</span>
@@ -146,7 +146,7 @@ export function HeroSlides({
         <div className="mt-9 flex flex-wrap items-center gap-3">
           <Link
             href={primaryHref}
-            className="inline-flex h-12 items-center gap-2 rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-7 text-sm font-semibold text-white shadow-[0_18px_50px_-18px_rgba(168,85,247,0.9)] transition hover:opacity-90"
+            className="inline-flex h-12 items-center gap-2 rounded-lg bg-gradient-to-r from-vx-primary to-vx-accent px-7 text-sm font-semibold text-white shadow-[0_18px_50px_-18px_rgba(59,140,255,0.9)] transition hover:opacity-90"
           >
             {c.primaryCta} <ArrowRight className="h-4 w-4" />
           </Link>

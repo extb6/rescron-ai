@@ -12,7 +12,7 @@ export function CreateBotForm() {
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="bot-name">Bot name</label>
-          <input id="bot-name" name="name" required className="input" placeholder="Rescron Quantum" />
+          <input id="bot-name" name="name" required className="input" placeholder="VornexChain Quantum" />
         </div>
         <div>
           <label className="label" htmlFor="bot-color">Accent</label>

@@ -4,7 +4,7 @@ import { AdminAuthShell } from "@/components/auth/AdminAuthShell";
 import { AdminResetForm } from "@/components/auth/AdminAuthForms";
 import { getValidAdminReset } from "@/lib/password-reset";
 
-export const metadata = { title: "Set New Admin Password" };
+export const metadata = { title: "Set New Admin Password", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminResetPasswordPage({
