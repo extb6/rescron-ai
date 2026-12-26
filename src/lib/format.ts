@@ -49,7 +49,7 @@ export function pct(value: number, digits = 2): string {
 
 export function shortDate(value: string | Date): string {
   const d = typeof value === "string" ? new Date(value) : value;
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 export function dateTime(value: string | Date): string {
@@ -59,6 +59,7 @@ export function dateTime(value: string | Date): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "UTC",
   });
 }
 

@@ -146,7 +146,7 @@ export function SettingsPanel({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-white">Personal information</h2>
-              <p className="mt-1 text-xs text-slate-500">Member since {new Date(user.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+              <p className="mt-1 text-xs text-slate-500">Member since {new Date(user.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</p>
             </div>
             <ResendVerificationButton verified={Boolean(user.email_verified)} />
           </div>
@@ -313,7 +313,7 @@ export function SettingsPanel({
                       <span className={`badge ${kycBadge(s.status)}`}>{kycLabel(s.status)}</span>
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      {s.full_name} · {s.country} · {new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                      {s.full_name} · {s.country} · {new Date(s.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
                     </p>
                     {s.reason && <p className="mt-2 text-[11px] leading-relaxed text-neon-red">Reviewer note: {s.reason}</p>}
                   </div>

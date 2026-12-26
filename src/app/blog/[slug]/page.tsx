@@ -130,7 +130,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <span className="inline-flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" /> {post.author}</span>
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays className="h-3.5 w-3.5" />
-            {new Date(post.published_at || post.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+            {new Date(post.published_at || post.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}
           </span>
           {config?.socials.find((s) => s.key === "social_telegram") && (
             <a
@@ -159,7 +159,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             {related.map((r) => (
               <Link key={r.id} href={`/blog/${r.slug}`} className="rounded-2xl border border-vx-border bg-ink-850 p-5 transition hover:border-vx-primary/45">
                 <p className="font-mono text-[10px] uppercase tracking-wider text-vx-primary">
-                  {new Date(r.published_at || r.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  {new Date(r.published_at || r.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
                 </p>
                 <h3 className="mt-2 text-sm font-bold leading-snug text-white">{r.title}</h3>
               </Link>

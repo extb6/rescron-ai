@@ -69,7 +69,7 @@ export default async function BlogIndexPage() {
                   <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-vx-mutedfg">{featured.excerpt}</p>
                   <div className="mt-5 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
                     <span className="inline-flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" /> {featured.author}</span>
-                    <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> {new Date(featured.published_at || featured.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span>
+                    <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> {new Date(featured.published_at || featured.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}</span>
                   </div>
                   <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-vx-primary">
                     Read article <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
@@ -97,7 +97,7 @@ export default async function BlogIndexPage() {
                     </div>
                     <div className="flex flex-1 flex-col p-5">
                       <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-vx-primary">
-                        {new Date(post.published_at || post.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        {new Date(post.published_at || post.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
                       </p>
                       <h3 className="mt-2 text-base font-bold leading-snug text-white">{post.title}</h3>
                       <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-vx-mutedfg">{post.excerpt}</p>

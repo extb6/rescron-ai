@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Newspaper } from "lucide-react";
 import type { BlogPost } from "@/lib/blog";
+import { shortDate } from "@/lib/format";
 
 function Card({ post }: { post: BlogPost }) {
   return (
@@ -25,7 +26,7 @@ function Card({ post }: { post: BlogPost }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center px-4 py-3">
         <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-vx-primary">
-          {new Date(post.published_at || post.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          {shortDate(post.published_at || post.created_at)}
         </p>
         <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white">{post.title}</h3>
         <p className="mt-1 line-clamp-1 text-[11px] text-vx-mutedfg">{post.excerpt || post.author}</p>
