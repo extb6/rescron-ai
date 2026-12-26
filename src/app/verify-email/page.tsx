@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, MailCheck, XCircle } from "lucide-react";
 import { verifyEmailToken } from "@/lib/email-verify";
 import { getPublicConfig } from "@/lib/site-config";
+import { Logo } from "@/components/site/Logo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verify Email" };
@@ -16,9 +17,12 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#05080f] px-4 py-16">
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#12121c] p-8 text-center shadow-panel">
-        <Link href="/" className="inline-flex justify-center">
-          <img src={config?.logo || "/images/logo.png"} alt={config?.companyName || "VornexChain"} className="h-10 w-auto" />
-        </Link>
+        <Logo
+          href="/"
+          src={config?.favicon || "/icon.png"}
+          name={config?.companyName || "VornexChain"}
+          className="justify-center"
+        />
 
         {!token ? (
           <>

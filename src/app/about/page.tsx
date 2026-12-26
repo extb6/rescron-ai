@@ -220,7 +220,7 @@ export default async function AboutPage() {
       <Navbar
         loggedIn={Boolean(user)}
         isAdmin={user?.role === "admin"}
-        logo={config?.logo}
+        logo={config?.favicon || "/icon.png"}
         companyName={config?.companyName}
         sectors={sectors}
       />
@@ -663,7 +663,7 @@ export default async function AboutPage() {
       <SiteExtras />
       <Footer
         companyName={config?.companyName}
-        logo={config?.logo}
+        logo={config?.favicon || "/icon.png"}
         description={config?.description}
         socials={config?.socials}
         email={config?.email}

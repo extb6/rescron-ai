@@ -122,7 +122,7 @@ export function DashboardShell({
   const nav = isAdminMode ? ADMIN_NAV : USER_NAV;
   const mobileNav = isAdminMode ? ADMIN_MOBILE_NAV : USER_MOBILE_NAV;
   const homeHref = isAdminMode ? "/admin" : "/app";
-  const brandLogo = logo || "/images/logo.png";
+  const brandLogo = logo || (isAdminMode ? "/images/logo.png" : "/icon.png");
 
   // Close popovers on route change and auto-open the active submenu group.
   useEffect(() => {
@@ -288,8 +288,22 @@ export function DashboardShell({
       {/* Sticky top navbar */}
       <header className="dash-shell-header sticky top-0 z-50 border-b border-white/[0.07] backdrop-blur-xl">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-          <Link href={homeHref} aria-label={`${companyName} dashboard`} className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
-            <img src={brandLogo} alt={companyName} className="h-7 w-auto max-w-[150px] object-contain sm:h-8" />
+          <Link href={homeHref} aria-label={`${companyName} dashboard`} className="inline-flex items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
+            <img
+              src={brandLogo}
+              alt={isAdminMode ? companyName : ""}
+              aria-hidden={!isAdminMode}
+              className={
+                isAdminMode
+                  ? "h-7 w-auto max-w-[150px] object-contain sm:h-8"
+                  : "h-7 w-7 object-contain sm:h-8 sm:w-8"
+              }
+            />
+            {!isAdminMode && (
+              <span className="whitespace-nowrap text-[15px] font-bold leading-none tracking-[-0.02em] text-white sm:text-base">
+                {companyName}
+              </span>
+            )}
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
@@ -511,7 +525,21 @@ export function DashboardShell({
 
             <div className="relative flex h-14 shrink-0 items-center justify-between border-b border-white/[0.07] px-4">
               <Link href={homeHref} className="inline-flex items-center gap-2.5">
-                <img src={brandLogo} alt={companyName} className="h-7 w-auto max-w-[160px] object-contain" />
+                <img
+                  src={brandLogo}
+                  alt={isAdminMode ? companyName : ""}
+                  aria-hidden={!isAdminMode}
+                  className={
+                    isAdminMode
+                      ? "h-7 w-auto max-w-[160px] object-contain"
+                      : "h-7 w-7 object-contain"
+                  }
+                />
+                {!isAdminMode && (
+                  <span className="whitespace-nowrap text-[15px] font-bold leading-none tracking-[-0.02em] text-white">
+                    {companyName}
+                  </span>
+                )}
               </Link>
               <button
                 type="button"

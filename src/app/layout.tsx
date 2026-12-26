@@ -91,7 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               message={config?.maintenance.message || ""}
               eta={config?.maintenance.eta || ""}
               companyName={config?.companyName || "VornexChain"}
-              logo={config?.logo || "/images/logo.png"}
+              logo={config?.favicon || "/icon.png"}
             />
             <SmartsuppChat />
           </TranslatorProvider>

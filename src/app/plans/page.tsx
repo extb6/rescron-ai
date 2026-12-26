@@ -34,7 +34,7 @@ export default async function ExplorePlansPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a14] text-white">
-      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.logo} companyName={config?.companyName} sectors={sectors} />
+      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={sectors} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-16 sm:px-6 sm:py-20">
         <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -157,7 +157,7 @@ export default async function ExplorePlansPage() {
       </div>
 
       <SiteExtras showFaq={false} />
-      <Footer companyName={config?.companyName} logo={config?.logo} description={config?.description} socials={config?.socials} email={config?.email} />
+      <Footer companyName={config?.companyName} logo={config?.favicon || "/icon.png"} description={config?.description} socials={config?.socials} email={config?.email} />
     </div>
   );
 }

@@ -198,7 +198,7 @@ export default async function HomePage() {
       <Navbar
         loggedIn={Boolean(user)}
         isAdmin={user?.role === "admin"}
-        logo={config?.logo}
+        logo={config?.favicon || "/icon.png"}
         companyName={config?.companyName}
         sectors={sectors}
       />
@@ -621,7 +621,7 @@ export default async function HomePage() {
       <SiteExtras />
       <Footer
         companyName={config?.companyName}
-        logo={config?.logo}
+        logo={config?.favicon || "/icon.png"}
         description={config?.description}
         socials={config?.socials}
         email={config?.email}

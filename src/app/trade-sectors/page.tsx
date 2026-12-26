@@ -109,7 +109,7 @@ export default async function TradeSectorsPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a14] text-white">
-      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.logo} companyName={config?.companyName} sectors={navSectors} />
+      <Navbar loggedIn={Boolean(user)} isAdmin={user?.role === "admin"} logo={config?.favicon || "/icon.png"} companyName={config?.companyName} sectors={navSectors} />
 
       <section className="relative overflow-hidden border-b border-white/[0.06] px-4 py-20 sm:px-6 sm:py-24">
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-vx-primary/20 blur-[120px]" />
@@ -185,7 +185,7 @@ export default async function TradeSectorsPage() {
       </section>
 
       <SiteExtras />
-      <Footer companyName={config?.companyName} logo={config?.logo} description={config?.description} socials={config?.socials} email={config?.email} />
+      <Footer companyName={config?.companyName} logo={config?.favicon || "/icon.png"} description={config?.description} socials={config?.socials} email={config?.email} />
     </div>
   );
 }
