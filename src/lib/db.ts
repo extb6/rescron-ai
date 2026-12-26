@@ -3,6 +3,7 @@ import { INSTRUMENTS } from "./instruments";
 import { DEPOSIT_METHODS } from "./market";
 import { FEATURES } from "./features";
 import { TRADE_SECTORS } from "./sectors";
+import { EXTRA_FAQS } from "./faq-seed";
 
 type GlobalDb = {
   pool?: Pool;
@@ -971,6 +972,28 @@ async function initSchema(): Promise<void> {
           [f.question, f.answer, f.category, i, i < 4],
         );
       }
+    }
+
+    // Extended FAQ set (public /faqs page only). Seeded once, then fully manageable from Admin → FAQs.
+    const extraFaqFlag = await client.query<{ value: string }>(
+      "SELECT value FROM settings WHERE key = 'faqs_extra_seeded'",
+    );
+    if (extraFaqFlag.rows[0]?.value !== "true") {
+      await client.query(
+        `INSERT INTO faqs (question, answer, category, sort, status, show_on_site)
+         SELECT t.question, t.answer, t.category, t.sort, TRUE, FALSE
+         FROM unnest($1::text[], $2::text[], $3::text[], $4::int[]) AS t(question, answer, category, sort)
+         WHERE NOT EXISTS (SELECT 1 FROM faqs f WHERE f.question = t.question)`,
+        [
+          EXTRA_FAQS.map((f) => f.question),
+          EXTRA_FAQS.map((f) => f.answer),
+          EXTRA_FAQS.map((f) => f.category),
+          EXTRA_FAQS.map((_, i) => 100 + i),
+        ],
+      );
+      await client.query(
+        "INSERT INTO settings (key, value) VALUES ('faqs_extra_seeded','true') ON CONFLICT (key) DO UPDATE SET value = 'true'",
+      );
     }
 
     const postCount = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM blog_posts");

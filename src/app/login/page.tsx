@@ -25,12 +25,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div>
             <p className="eyebrow">Welcome back</p>
             <h2 className="mt-3 text-3xl font-bold leading-tight text-white">
-              Your AI trading desk is <span className="neon-text">live</span>.
+              Your trading desk is <span className="neon-text">live</span>.
             </h2>
             <ul className="mt-6 space-y-3 text-sm text-slate-300">
               {[
-                [Bot, "3 autonomous portfolios running 24/7"],
-                [Sparkles, "Daily profits credited automatically"],
+                [Bot, "SpotGride Bots running 24/7"],
+                [Sparkles, "Scheduled payouts credited automatically"],
                 [ShieldCheck, "Withdraw anytime after review"],
               ].map(([Icon, text], i) => {
                 const I = Icon as typeof Bot;
@@ -52,7 +52,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <Link href="/" className="mb-6 inline-flex items-center gap-1.5 text-xs text-slate-400 transition hover:text-white">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to home
           </Link>
-          <h1 className="text-2xl font-bold text-white">Sign in to Rescron AI</h1>
+          <h1 className="text-2xl font-bold text-white">Sign in to VornexChain</h1>
           <p className="mt-1.5 text-sm text-slate-400">Access your dashboard, bots and payouts.</p>
           <div className="mt-7">
             <LoginForm next={next} />

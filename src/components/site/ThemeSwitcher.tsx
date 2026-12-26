@@ -1,12 +1,11 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme, type ThemeChoice } from "./ThemeProvider";
 
 const OPTIONS: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "dark", label: "Dark", icon: Moon },
   { value: "light", label: "Light", icon: Sun },
-  { value: "system", label: "System", icon: Monitor },
 ];
 
 export function ThemeSwitcher({ variant = "compact" }: { variant?: "compact" | "full" }) {
@@ -14,7 +13,7 @@ export function ThemeSwitcher({ variant = "compact" }: { variant?: "compact" | "
 
   if (variant === "full") {
     return (
-      <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Theme">
+      <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Theme">
         {OPTIONS.map((opt) => {
           const active = theme === opt.value;
           return (

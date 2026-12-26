@@ -43,6 +43,36 @@ export function RegisterForm({ referral = "" }: { referral?: string }) {
           </p>
         )}
       </div>
+      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+          Contact &amp; chat details <span className="font-normal normal-case text-slate-500">(optional)</span>
+        </p>
+        <p className="mt-1 text-[11px] text-slate-500">
+          Shared with our support and compliance team so we can reach you quickly about your account.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="phone">Phone number</label>
+            <input id="phone" name="phone" className="input" placeholder="+1 555 0100" />
+          </div>
+          <div>
+            <label className="label" htmlFor="country">Country</label>
+            <input id="country" name="country" className="input" placeholder="United States" />
+          </div>
+          <div>
+            <label className="label" htmlFor="whatsapp">WhatsApp</label>
+            <input id="whatsapp" name="whatsapp" className="input" placeholder="+1 555 0100" />
+          </div>
+          <div>
+            <label className="label" htmlFor="telegram">Telegram</label>
+            <input id="telegram" name="telegram" className="input" placeholder="@username" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="zangi">Zangi</label>
+            <input id="zangi" name="zangi" className="input" placeholder="Zangi ID or phone" />
+          </div>
+        </div>
+      </div>
       <SubmitButton pendingText="Creating account...">
         Create Account <ArrowRight className="h-4 w-4" />
       </SubmitButton>

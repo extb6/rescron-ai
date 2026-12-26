@@ -10,44 +10,6 @@ export type SitePage = {
 
 export const SITE_PAGES: SitePage[] = [
   {
-    slug: "about",
-    eyebrow: "Company",
-    title: "About VornexChain",
-    intro:
-      "VornexChain is an all-in-one financial ecosystem that combines autonomous SpotGride Bot management with direct access to global markets — stocks, ETFs, bonds, commodities, crypto, forex, futures and margin trading — from a single account.",
-    sections: [
-      {
-        heading: "Our mission",
-        body: [
-          "We believe professional-grade trading tools should not be reserved for institutions. Our mission is to put institutional execution, transparent pricing and intelligent automation in the hands of every investor.",
-          "From a single dashboard you can allocate capital to AI-managed portfolios, open leveraged positions across asset classes, and move funds between your wallet and the markets without friction.",
-        ],
-      },
-      {
-        heading: "What we offer",
-        body: ["One balance and one login cover the entire platform:"],
-        bullets: [
-          "SpotGride Bots with defined cycles and daily profit accrual",
-          "A multi-asset trading terminal with isolated margin",
-          "Internal transfers, referral rewards and bonus campaigns",
-          "Human-reviewed deposits and payouts with full ledger history",
-        ],
-      },
-      {
-        heading: "Technology",
-        body: [
-          "Xchain, our proprietary AI engine, monitors global markets around the clock and combines technical, fundamental and risk signals to manage exposure. The platform is built on a modern, low-latency stack with real-time market data and automated settlement.",
-        ],
-      },
-      {
-        heading: "Security & compliance",
-        body: [
-          "Client funds are segregated, sensitive data is encrypted in transit and at rest, and operations are subject to regular third-party reviews. Our compliance programme is designed around transparency, auditability and responsible market conduct.",
-        ],
-      },
-    ],
-  },
-  {
     slug: "contact",
     eyebrow: "Company",
     title: "Contact Us",

@@ -29,7 +29,7 @@ export function LoginForm({ next }: { next?: string }) {
         Sign In <ArrowRight className="h-4 w-4" />
       </SubmitButton>
       <p className="text-center text-sm text-slate-400">
-        New to Rescron AI?{" "}
+        New to VornexChain?{" "}
         <Link href="/register" className="font-semibold text-neon-cyan hover:text-neon-cyan/80">
           Create an account
         </Link>

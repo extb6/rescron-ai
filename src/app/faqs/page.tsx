@@ -10,7 +10,7 @@ import { getFaqs, getPublishedPosts } from "@/lib/blog";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "FAQs",
-  description: "Answers to the most common questions about accounts, plans, trade portfolio accounts, KYC, recovery and withdrawals.",
+  description: "Comprehensive answers about accounts, deposits, withdrawals, plans, SpotGride Bots, Trade Portfolio, KYC, fund recovery, security, troubleshooting and new feature releases.",
 };
 
 export default async function FaqsPage() {
@@ -18,7 +18,7 @@ export default async function FaqsPage() {
     getSessionUser().catch(() => null),
     getPublicConfig().catch(() => null),
     getNavSectors().catch(() => []),
-    getFaqs({ limit: 100 }).catch(() => []),
+    getFaqs({ limit: 300 }).catch(() => []),
     getPublishedPosts(10).catch(() => []),
   ]);
 
@@ -35,16 +35,18 @@ export default async function FaqsPage() {
             Frequently asked <span className="bg-gradient-to-r from-vx-primary to-vx-accent bg-clip-text text-transparent">questions</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-vx-mutedfg sm:text-base">
-            Everything you need to know about accounts, plans, the Trade Portfolio terminals, KYC verification and fund recovery.
+            Answers to every question about accounts, plans, the Trade Portfolio terminals, KYC verification, fund recovery, troubleshooting and new feature releases.
           </p>
         </div>
       </section>
 
       <FaqSection
         faqs={faqs}
-        limit={100}
+        limit={300}
+        filterable
+        hideAllLink
         title="Browse all answers"
-        subtitle="Can't find what you're looking for? Our live chat team is available 24/7."
+        subtitle="Search by keyword or category to find answers about accounts, deposits, withdrawals, plans, trade accounts, KYC, recovery, new features and troubleshooting. Can't find what you're looking for? Our live chat team is available 24/7."
       />
 
       <BlogSlider posts={posts} />

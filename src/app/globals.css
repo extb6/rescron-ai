@@ -852,7 +852,7 @@ html.light .shadow-panel {
 /* Keep white text on dark/gradient surfaces */
 html.light .btn-primary,
 html.light .btn-primary *,
-html.light [class*="bg-gradient-to"]:not([class*="from-white"]):not([class*="from-transparent"]) {
+html.light [class*="bg-gradient-to"]:not([class*="from-white"]):not([class*="from-transparent"]):not([class*="bg-clip-text"]) {
   color: #ffffff !important;
 }
 html.light .balance-hero .text-white,
@@ -878,4 +878,37 @@ html.light .vx-preloader {
 }
 html.light .vx-hero-slide {
   filter: blur(1px) saturate(1.05) brightness(0.9);
+}
+
+/* Text placed over photography stays light in both themes */
+.vx-on-image,
+html.light .vx-on-image.vx-on-image.vx-on-image.vx-on-image {
+  color: #ffffff !important;
+}
+.vx-on-image-muted,
+html.light .vx-on-image-muted.vx-on-image-muted.vx-on-image-muted.vx-on-image-muted {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Light mode: neutralize dark gradient stops used by cards and hero bands */
+html.light [class*="from-ink-900"],
+html.light [class*="from-ink-950"],
+html.light [class*="from-ink-850"],
+html.light [class*="from-ink-800"] {
+  --tw-gradient-from: #ffffff !important;
+}
+html.light [class*="via-ink-900"],
+html.light [class*="via-ink-950"],
+html.light [class*="via-ink-850"],
+html.light [class*="via-ink-800"],
+html.light [class*="via-[#12121c]"],
+html.light [class*="via-[#0a0a14]"] {
+  --tw-gradient-via: #ffffff !important;
+}
+html.light [class*="to-ink-900"],
+html.light [class*="to-ink-950"],
+html.light [class*="to-ink-850"],
+html.light [class*="to-ink-800"],
+html.light [class*="to-[#12121c]"] {
+  --tw-gradient-to: #ffffff !important;
 }

@@ -25,7 +25,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
             <ArrowLeft className="h-3.5 w-3.5" /> Back to home
           </Link>
           <h1 className="text-2xl font-bold text-white">Create your account</h1>
-          <p className="mt-1.5 text-sm text-slate-400">Start earning with AI-powered crypto trading.</p>
+          <p className="mt-1.5 text-sm text-slate-400">Start earning with automated trading and managed strategies.</p>
           <div className="mt-7">
             <RegisterForm referral={ref} />
           </div>
@@ -34,15 +34,15 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         <div className="relative hidden flex-col justify-between border-l border-white/5 bg-gradient-to-br from-neon-cyan/15 via-transparent to-neon-violet/20 p-8 lg:flex">
           <Logo />
           <div>
-            <p className="eyebrow">Why Rescron AI</p>
+            <p className="eyebrow">Why VornexChain</p>
             <h2 className="mt-3 text-3xl font-bold leading-tight text-white">
               Trade smarter from <span className="neon-text">day one</span>.
             </h2>
             <ul className="mt-6 space-y-3 text-sm text-slate-300">
               {[
-                [Gauge, "Average 5% daily PNL across portfolios"],
+                [Gauge, "Managed SpotGride Bots with scheduled payouts"],
                 [BadgeCheck, "Capital returned at the end of each cycle"],
-                [Gift, "5% referral commission on first deposits"],
+                [Gift, "Referral rewards and loyalty levels"],
               ].map(([Icon, text], i) => {
                 const I = Icon as typeof Gauge;
                 return (
