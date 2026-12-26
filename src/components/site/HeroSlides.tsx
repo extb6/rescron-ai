@@ -98,9 +98,6 @@ export function HeroSlides({
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-5xl">
-        <p className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-vx-primary sm:text-[11px]">
-          {c.heroKicker}
-        </p>
         <h1 className="text-[2.7rem] font-black leading-[0.98] tracking-[-0.03em] text-white sm:text-6xl md:text-7xl lg:text-[5.5rem]">
           {c.heroHeading}
           <br />
