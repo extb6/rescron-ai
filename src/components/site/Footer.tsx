@@ -12,7 +12,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "./Logo";
-import { AppDownloadCard } from "./AppDownloadCard";
 
 const ECOSYSTEM = [
   ["Stocks & ETFs", "/sectors/stocks-etfs"],
@@ -63,8 +62,7 @@ export function Footer({
   email?: string;
 }) {
   return (
-    <>
-      <footer className="border-t border-white/[0.06] bg-ink-950">
+    <footer className="border-t border-white/[0.06] bg-ink-950">
       <div className="mx-auto w-full max-w-[1280px] px-5 py-14 sm:px-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -139,8 +137,6 @@ export function Footer({
           </p>
         </div>
       </div>
-      </footer>
-      <AppDownloadCard />
-    </>
+    </footer>
   );
 }
