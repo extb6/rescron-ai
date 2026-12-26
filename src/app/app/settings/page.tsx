@@ -42,6 +42,7 @@ export default async function SettingsPage({
         kyc_status: user.kyc_status,
         created_at: user.created_at,
         ambassador_status: user.ambassador_status,
+        avatar_url: user.avatar_url || "",
       }}
     />
   );

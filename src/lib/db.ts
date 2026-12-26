@@ -734,6 +734,7 @@ async function initSchema(): Promise<void> {
     await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS ambassador_status TEXT NOT NULL DEFAULT 'none'");
     await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS ambassador_since TIMESTAMPTZ");
     await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS trading_blocked BOOLEAN NOT NULL DEFAULT FALSE");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT ''");
     await client.query("UPDATE users SET admin_role = 'super_admin' WHERE role = 'admin' AND admin_role = ''");
     await client.query("ALTER TABLE portfolio_trades ADD COLUMN IF NOT EXISTS paused_ms BIGINT NOT NULL DEFAULT 0");
     await client.query("ALTER TABLE portfolio_trades ADD COLUMN IF NOT EXISTS admin_note TEXT NOT NULL DEFAULT ''");

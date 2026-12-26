@@ -7,8 +7,6 @@ import {
   CandlestickChart,
   ChevronRight,
   CircleDollarSign,
-  Clock,
-  Crown,
   Gift,
   Handshake,
   Layers,
@@ -32,8 +30,6 @@ import { LiveTradeCard } from "@/components/app/LiveTradeCard";
 import { EmptyState, Panel, StatTile } from "@/components/ui/DashboardUI";
 import { getUserPortfolioTrades } from "@/lib/portfolio";
 import { toLiveTrade } from "@/lib/portfolio-view";
-import { buildRecoveryProgress, getRecoveryRequests, RECOVERY_STATUS_LABEL } from "@/lib/recovery";
-import { getAmbassadorRequest } from "@/lib/ambassador";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -73,12 +69,10 @@ const QUICK_ACTIONS = [
   { href: "/app/help", label: "Support", icon: LifeBuoy },
 ];
 
-const RECOVERY_ACTIVE = ["pending_review", "awaiting_fee", "fee_paid", "processing"];
-
 export default async function DashboardPage() {
   const user = await requireUser();
 
-  const [statsRes, actsRes, txRes, histRes, flowRes, dailyFlowRes, bonusSummary, referralInfo, portfolioTrades, planActs, recoveryReqs, ambReq] = await Promise.all([
+  const [statsRes, actsRes, txRes, histRes, flowRes, dailyFlowRes, bonusSummary, referralInfo, portfolioTrades, planActs] = await Promise.all([
     sql<Stats>(
       `SELECT
          (SELECT balance::float8 FROM users WHERE id = $1) AS balance,
@@ -130,18 +124,12 @@ export default async function DashboardPage() {
        WHERE a.user_id = $1 AND a.status = 'active' ORDER BY a.created_at DESC LIMIT 4`,
       [user.id],
     ),
-    getRecoveryRequests(user.id),
-    getAmbassadorRequest(user.id),
   ]);
 
   const stats = statsRes.rows[0] ?? { balance: 0, total_profit: 0, active_capital: 0, active_bots: 0 };
   const acts = actsRes.rows;
   const txs = txRes.rows;
   const netFlow = Number(flowRes.rows[0]?.net ?? 0);
-  const activeRecovery = recoveryReqs.find((r) => RECOVERY_ACTIVE.includes(r.status));
-  const recoveryProgress = activeRecovery ? buildRecoveryProgress(activeRecovery) : null;
-  const isAmbassador = user.ambassador_status === "ambassador";
-  const ambPending = ambReq && ["pending_fee", "pending_review"].includes(ambReq.status);
   const portfolioProfit = portfolioTrades.reduce((s, t) => s + t.liveProfit, 0);
 
   const byDay = new Map(histRes.rows.map((r) => [r.day, Number(r.total)]));
@@ -182,9 +170,6 @@ export default async function DashboardPage() {
             </Link>
           ))}
         </div>
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-slate-400">
-          <Clock className="h-4 w-4 shrink-0 text-neon-amber" /> Payouts land automatically — daily, weekly or monthly depending on each plan.
-        </div>
       </Panel>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -193,8 +178,8 @@ export default async function DashboardPage() {
         <StatTile label="Active SpotGride Bots" value={String(stats.active_bots)} icon={Bot} accent="text-neon-amber" ring="border-neon-amber/25 bg-neon-amber/10" sub="Running 24/7" />
       </div>
 
-      {/* New feature progress: Trade Portfolio, Recovery, Ambassador */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Trade Portfolio highlight */}
+      <div className="grid gap-4">
         <Link href="/app/portfolio" className="neon-card group flex flex-col justify-between gap-4 border-brand/25 bg-gradient-to-br from-brand/[0.12] via-ink-900 to-ink-900">
           <div>
             <div className="flex items-center justify-between">
@@ -227,65 +212,6 @@ export default async function DashboardPage() {
           </span>
         </Link>
 
-        <Link href="/app/recovery" className="neon-card group flex flex-col justify-between gap-4 border-neon-amber/20 bg-gradient-to-br from-neon-amber/[0.08] via-ink-900 to-ink-900">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-neon-amber/30 bg-neon-amber/10 text-neon-amber">
-                <RotateCcw className="h-5 w-5" />
-              </span>
-              <span className={`badge ${activeRecovery ? "border-neon-amber/30 bg-neon-amber/10 text-neon-amber" : "border-white/10 bg-white/5 text-slate-400"}`}>
-                {activeRecovery ? RECOVERY_STATUS_LABEL[activeRecovery.status] : "No active case"}
-              </span>
-            </div>
-            <h3 className="mt-3 text-sm font-semibold text-white">Fund Recovery</h3>
-            <p className="mt-1 text-xs text-slate-400">Track a recovery request in real time</p>
-            {activeRecovery && recoveryProgress ? (
-              <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>{recoveryProgress.label}</span>
-                  <span className="font-mono font-semibold text-neon-amber">{recoveryProgress.percent}%</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-gradient-to-r from-neon-amber to-orange-500" style={{ width: `${recoveryProgress.percent}%` }} />
-                </div>
-              </div>
-            ) : (
-              <p className="mt-4 text-[11px] text-slate-500">Lost funds somewhere? Submit a recovery request.</p>
-            )}
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-neon-amber">
-            {activeRecovery ? "View progress" : "Start a request"} <ChevronRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-          </span>
-        </Link>
-
-        <Link href="/app/ambassador" className="neon-card group flex flex-col justify-between gap-4 border-amber-300/25 bg-gradient-to-br from-amber-400/[0.1] via-ink-900 to-ink-900">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-300/35 bg-amber-300/10 text-amber-200">
-                <Crown className="h-5 w-5" />
-              </span>
-              <span className={`badge ${isAmbassador ? "border-amber-300/35 bg-amber-300/10 text-amber-200" : "border-white/10 bg-white/5 text-slate-400"}`}>
-                {isAmbassador ? "Ambassador" : ambPending ? (ambReq?.status === "pending_fee" ? "Fee pending" : "Under review") : "Open to apply"}
-              </span>
-            </div>
-            <h3 className="mt-3 text-sm font-semibold text-white">Ambassador Programme</h3>
-            <p className="mt-1 text-xs text-slate-400">Boosted commission, privileges and tasks</p>
-            <p className="mt-4 text-[11px] text-slate-500">
-              {isAmbassador
-                ? "Your ambassador privileges and tasks are live."
-                : ambPending
-                  ? ambReq?.status === "pending_fee"
-                    ? "Complete your submission fee to finish applying."
-                    : "Your application is being reviewed by the team."
-                  : user.kyc_status === "verified"
-                    ? "KYC verified — you're eligible to apply."
-                    : "KYC verification required to apply."}
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-200">
-            {isAmbassador ? "Open ambassador hub" : ambPending ? "View application" : "Explore programme"} <ChevronRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-          </span>
-        </Link>
       </div>
 
       <section className="neon-card relative overflow-hidden border-neon-violet/25 bg-gradient-to-r from-neon-violet/[0.13] via-ink-900 to-brand/[0.1] p-5 sm:p-6">

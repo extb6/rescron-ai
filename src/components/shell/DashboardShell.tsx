@@ -27,7 +27,10 @@ import { logoutAction } from "@/app/actions/auth";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/app/actions/notifications";
 import type { AppNotification } from "@/lib/notify";
 import { money, timeAgo } from "@/lib/format";
-import { ADMIN_MOBILE_NAV, ADMIN_NAV, USER_MOBILE_NAV, USER_NAV, type NavEntry } from "./navConfig";
+import { DEFAULT_ADMIN_MENU, DEFAULT_ADMIN_MOBILE_NAV, DEFAULT_USER_MENU, DEFAULT_USER_MOBILE_NAV } from "@/lib/menu-defaults";
+import { menuIcon } from "@/lib/menu-icons";
+import { visibleMenu, type MenuNode } from "@/lib/menu-types";
+import { MobileTabBar } from "./MobileTabBar";
 import { ThemeSwitcher } from "@/components/site/ThemeSwitcher";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 
@@ -89,6 +92,9 @@ export function DashboardShell({
   announcement = "",
   logo,
   companyName = "VornexChain",
+  avatar = "",
+  nav: navProp,
+  mobileNav: mobileNavProp,
 }: {
   mode: "user" | "admin";
   name: string;
@@ -103,6 +109,9 @@ export function DashboardShell({
   announcement?: string;
   logo?: string;
   companyName?: string;
+  avatar?: string | null;
+  nav?: MenuNode[];
+  mobileNav?: MenuNode[];
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -119,8 +128,8 @@ export function DashboardShell({
   const profileRef = useRef<HTMLDivElement>(null);
 
   const isAdminMode = mode === "admin";
-  const nav = isAdminMode ? ADMIN_NAV : USER_NAV;
-  const mobileNav = isAdminMode ? ADMIN_MOBILE_NAV : USER_MOBILE_NAV;
+  const nav = visibleMenu(navProp ?? (isAdminMode ? DEFAULT_ADMIN_MENU : DEFAULT_USER_MENU));
+  const mobileNav = visibleMenu(mobileNavProp ?? (isAdminMode ? DEFAULT_ADMIN_MOBILE_NAV : DEFAULT_USER_MOBILE_NAV));
   const homeHref = isAdminMode ? "/admin" : "/app";
   const brandLogo = logo || (isAdminMode ? "/images/logo.png" : "/icon.png");
 
@@ -131,9 +140,9 @@ export function DashboardShell({
     setProfileOpen(false);
     const next: Record<string, boolean> = {};
     for (const item of nav) {
-      if (!item.submenu) continue;
+      if (!item.children?.length) continue;
       const clean = item.href.split("?")[0];
-      if (pathname === clean || pathname.startsWith(clean + "/")) next[item.href] = true;
+      if (pathname === clean || pathname.startsWith(clean + "/")) next[item.id] = true;
     }
     if (Object.keys(next).length) setOpenGroups((prev) => ({ ...prev, ...next }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,69 +217,93 @@ export function DashboardShell({
     return isActive(pathname, clean);
   }
 
-  function renderNavItem(item: NavEntry) {
+  function renderNavItem(item: MenuNode) {
+    const Icon = menuIcon(item.icon);
+    const children = item.children ?? [];
     const clean = item.href.split("?")[0];
-    const active = item.submenu
-      ? pathname === clean || pathname.startsWith(clean + "/") || item.submenu.some((s) => subIsActive(s.href))
+    const active = children.length
+      ? pathname === clean || pathname.startsWith(clean + "/") || children.some((s) => subIsActive(s.href))
       : isActive(pathname, item.href);
-    const open = Boolean(openGroups[item.href]);
+    const open = Boolean(openGroups[item.id]);
 
-    if (item.submenu) {
+    if (children.length) {
       return (
-        <div key={item.href}>
+        <div key={item.id} className="pb-0.5">
           <button
             type="button"
-            onClick={() => setOpenGroups((prev) => ({ ...prev, [item.href]: !prev[item.href] }))}
+            onClick={() => setOpenGroups((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
             aria-expanded={open}
-            className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 ${
-              active
-                ? "bg-gradient-to-r from-brand/30 to-brand/[0.04] text-white shadow-[inset_0_0_0_1px_rgba(91,168,255,0.28)]"
-                : "text-slate-300 hover:translate-x-0.5 hover:bg-white/[0.07] hover:text-white"
+            className={`group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-[13.5px] font-medium transition-colors duration-200 ${
+              active ? "text-white" : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
             }`}
           >
-            <item.icon className={`h-[18px] w-[18px] shrink-0 transition ${active ? "text-brand-bright" : "text-slate-400 group-hover:text-brand-bright"}`} />
+            <Icon
+              className={`h-[19px] w-[19px] shrink-0 transition-colors duration-200 ${
+                active ? "text-brand-bright" : "text-slate-400 group-hover:text-slate-100"
+              }`}
+            />
             <span className="flex-1 text-left tracking-[-0.01em]">{item.label}</span>
-            <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${open ? "rotate-180 text-brand-bright" : ""}`} />
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 transition-transform duration-300 ${
+                open ? "rotate-180 text-slate-300" : "text-slate-500 group-hover:text-slate-300"
+              }`}
+            />
           </button>
-          {open && (
-            <div className="relative ml-5 mt-1 space-y-0.5 border-l border-white/10 pl-3">
-              {item.submenu.map((sub) => {
-                const subActive = subIsActive(sub.href);
-                return (
-                  <Link
-                    key={sub.href}
-                    href={sub.href}
-                    aria-current={subActive ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
-                      subActive
-                        ? "bg-brand/15 text-brand-bright shadow-[inset_0_0_0_1px_rgba(91,168,255,0.2)]"
-                        : "text-slate-400 hover:translate-x-0.5 hover:bg-white/[0.06] hover:text-white"
-                    }`}
-                  >
-                    <sub.icon className={`h-3.5 w-3.5 shrink-0 ${subActive ? "text-brand-bright" : "text-slate-500"}`} />
-                    {sub.label}
-                  </Link>
-                );
-              })}
+          <div
+            className={`grid transition-all duration-300 ease-out ${
+              open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="relative ml-[22px] mt-0.5 space-y-0.5 border-l border-white/10 pb-1 pl-4">
+                {children.map((sub) => {
+                  const subActive = subIsActive(sub.href);
+                  return (
+                    <Link
+                      key={sub.id}
+                      href={sub.href}
+                      aria-current={subActive ? "page" : undefined}
+                      className={`group/sub flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-all duration-200 ${
+                        subActive
+                          ? "bg-gradient-to-r from-brand/25 via-brand/10 to-transparent font-semibold text-white"
+                          : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-200 ${
+                          subActive
+                            ? "bg-brand-bright shadow-[0_0_8px_rgba(91,168,255,0.9)]"
+                            : "bg-slate-600 group-hover/sub:bg-slate-300"
+                        }`}
+                      />
+                      <span className="truncate">{sub.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          )}
+          </div>
         </div>
       );
     }
 
     return (
       <Link
-        key={item.href}
+        key={item.id}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all duration-200 ${
+        className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200 ${
           active
-            ? "bg-gradient-to-r from-brand/30 to-brand/[0.04] text-white shadow-[inset_0_0_0_1px_rgba(91,168,255,0.28)]"
-            : "text-slate-300 hover:translate-x-0.5 hover:bg-white/[0.07] hover:text-white"
+            ? "bg-gradient-to-r from-brand via-[#5b7cff] to-neon-violet text-white shadow-[0_16px_38px_-16px_rgba(91,140,255,0.9)]"
+            : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
         }`}
       >
-        <item.icon className={`h-[18px] w-[18px] shrink-0 transition ${active ? "text-brand-bright" : "text-slate-400 group-hover:text-brand-bright"}`} />
-        <span className="tracking-[-0.01em]">{item.label}</span>
+        <Icon
+          className={`h-[19px] w-[19px] shrink-0 transition-colors duration-200 ${
+            active ? "text-white" : "text-slate-400 group-hover:text-slate-100"
+          }`}
+        />
+        <span className="truncate tracking-[-0.01em]">{item.label}</span>
       </Link>
     );
   }
@@ -299,11 +332,6 @@ export function DashboardShell({
                   : "h-7 w-7 object-contain sm:h-8 sm:w-8"
               }
             />
-            {!isAdminMode && (
-              <span className="whitespace-nowrap text-[15px] font-bold leading-none tracking-[-0.02em] text-white sm:text-base">
-                {companyName}
-              </span>
-            )}
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
@@ -341,17 +369,25 @@ export function DashboardShell({
                   setProfileOpen((v) => !v);
                   setNotifOpen(false);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-brand text-xs font-bold text-white shadow-[0_0_18px_-4px_rgba(139,92,246,0.8)] transition hover:border-violet-300/60"
+                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-brand text-xs font-bold text-white shadow-[0_0_18px_-4px_rgba(139,92,246,0.8)] transition hover:border-violet-300/60"
               >
-                {name.slice(0, 1).toUpperCase()}
+                {avatar ? (
+                  <img src={avatar} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  name.slice(0, 1).toUpperCase()
+                )}
               </button>
 
               {profileOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel">
                   <div className="border-b border-white/[0.07] px-4 py-3.5">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-brand text-sm font-bold text-white">
-                        {name.slice(0, 1).toUpperCase()}
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-brand text-sm font-bold text-white">
+                        {avatar ? (
+                          <img src={avatar} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          name.slice(0, 1).toUpperCase()
+                        )}
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-white">{name}</p>
@@ -535,11 +571,6 @@ export function DashboardShell({
                       : "h-7 w-7 object-contain"
                   }
                 />
-                {!isAdminMode && (
-                  <span className="whitespace-nowrap text-[15px] font-bold leading-none tracking-[-0.02em] text-white">
-                    {companyName}
-                  </span>
-                )}
               </Link>
               <button
                 type="button"
@@ -551,15 +582,11 @@ export function DashboardShell({
               </button>
             </div>
 
-            {/* Balance / quick summary card */}
-            <div className="relative mx-3 mt-3 rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/15 via-ink-900/90 to-ink-900/90 p-4 backdrop-blur">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                {isAdminMode ? "Platform available balance" : "Available balance"}
-              </p>
-              <p className="mt-1 font-mono text-2xl font-bold text-white num">
-                {money(isAdminMode ? platformBalance : balance)}
-              </p>
-              {!isAdminMode ? (
+            {/* Balance / quick summary card — user dashboard only (admin follows the reference sidebar) */}
+            {!isAdminMode && (
+              <div className="relative mx-3 mt-3 rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/15 via-ink-900/90 to-ink-900/90 p-4 backdrop-blur">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Available balance</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-white num">{money(balance)}</p>
                 <div className="mt-3 flex gap-2">
                   <Link href="/app/deposits" className="btn-primary flex-1 px-2 py-1.5 text-[11px]">
                     Deposit
@@ -568,22 +595,17 @@ export function DashboardShell({
                     Withdraw
                   </Link>
                 </div>
-              ) : (
-                <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>{pendingCount} pending approvals</span>
-                  <Link href="/admin" className="text-brand-bright hover:underline">Review</Link>
+                <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3 text-xs text-slate-400">
+                  <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-brand/25 text-[10px] font-bold text-white">
+                    {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="truncate">@{username}</span>
+                  {role === "admin" && <ShieldCheck className="ml-auto h-3.5 w-3.5 text-neon-amber" />}
                 </div>
-              )}
-              <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3 text-xs text-slate-400">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/25 text-[10px] font-bold text-white">
-                  {name.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="truncate">@{username}</span>
-                {role === "admin" && <ShieldCheck className="ml-auto h-3.5 w-3.5 text-neon-amber" />}
               </div>
-            </div>
+            )}
 
-            <nav className="relative mt-3 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
+            <nav className={`relative flex-1 space-y-0.5 overflow-y-auto px-3 pb-4 ${isAdminMode ? "mt-4" : "mt-3"}`}>
               {nav.map((item) => renderNavItem(item))}
             </nav>
 
@@ -591,7 +613,7 @@ export function DashboardShell({
               <form action={logoutAction}>
                 <button
                   type="submit"
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 transition hover:bg-neon-red/10 hover:text-neon-red"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.05] px-3 py-3 text-sm font-semibold text-slate-200 transition hover:border-neon-red/30 hover:bg-neon-red/10 hover:text-neon-red"
                 >
                   <LogOut className="h-4 w-4" /> Log out
                 </button>
@@ -659,28 +681,7 @@ export function DashboardShell({
       )}
 
       {/* Sticky mobile bottom navbar */}
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/95 backdrop-blur-xl lg:hidden">
-        <div className={`grid ${mobileNav.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
-          {mobileNav.map((item) => {
-            const active = isActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-semibold transition ${
-                  active ? "text-brand-bright" : "text-slate-500 hover:text-slate-200"
-                }`}
-              >
-                <span className={`flex h-7 w-10 items-center justify-center rounded-xl ${active ? "bg-brand/15" : ""}`}>
-                  <item.icon className="h-4 w-4" />
-                </span>
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <MobileTabBar items={mobileNav} />
     </>
   );
 }

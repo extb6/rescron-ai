@@ -804,16 +804,13 @@ html.light [class*="bg-black/50"],
 html.light [class*="bg-black/60"] {
   background-color: rgba(15, 35, 70, 0.04) !important;
 }
-html.light [class*="bg-white/[0.02]"],
-html.light [class*="bg-white/[0.03]"],
-html.light [class*="bg-white/[0.04]"],
-html.light [class*="bg-white/[0.05]"],
-html.light [class*="bg-white/[0.06]"],
-html.light [class*="bg-white/5"],
-html.light [class*="bg-white/10"] {
+/* Token-precise selectors: only rest-state tokens (not hover:bg-white/… variants). */
+html.light [class^="bg-white/"],
+html.light [class*=" bg-white/"] {
   background-color: rgba(15, 35, 70, 0.045) !important;
 }
-html.light [class*="border-white/"],
+html.light [class^="border-white/"],
+html.light [class*=" border-white/"],
 html.light .border-white {
   border-color: rgba(15, 35, 70, 0.12) !important;
 }
@@ -869,12 +866,16 @@ html.light .vx-hero.vx-hero.vx-hero [class*="text-white/7"] {
 html.light .vx-hero.vx-hero.vx-hero [class*="text-slate-4"] {
   color: rgba(255, 255, 255, 0.78) !important;
 }
-html.light .balance-hero [class*="bg-white/"],
-html.light .vx-hero [class*="bg-white/"] {
+html.light .balance-hero [class^="bg-white/"],
+html.light .balance-hero [class*=" bg-white/"],
+html.light .vx-hero [class^="bg-white/"],
+html.light .vx-hero [class*=" bg-white/"] {
   background-color: rgba(255, 255, 255, 0.09) !important;
 }
-html.light .balance-hero [class*="border-white/"],
-html.light .vx-hero [class*="border-white/"] {
+html.light .balance-hero [class^="border-white/"],
+html.light .balance-hero [class*=" border-white/"],
+html.light .vx-hero [class^="border-white/"],
+html.light .vx-hero [class*=" border-white/"] {
   border-color: rgba(255, 255, 255, 0.18) !important;
 }
 html.light .vx-preloader {
@@ -1083,4 +1084,36 @@ html.light .adm-big span {
 html.light .balance-hero .balance-action {
   background: rgba(255, 255, 255, 0.09) !important;
   border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* ---------- Sticky mobile tab bar animations ---------- */
+@keyframes vxTabPop {
+  0% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.28) rotate(-9deg); }
+  60% { transform: scale(0.9) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes vxTabFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes vxTabRing {
+  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.55); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.75); }
+}
+.vx-tab-pop {
+  animation: vxTabPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.vx-tab-float {
+  animation: vxTabFloat 3.4s ease-in-out infinite;
+}
+.vx-tab-ring {
+  animation: vxTabRing 0.62s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-tab-pop,
+  .vx-tab-float,
+  .vx-tab-ring {
+    animation: none;
+  }
 }

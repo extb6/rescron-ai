@@ -53,7 +53,7 @@ export async function getSessionUser(): Promise<User | null> {
     const res = await sql(
       `SELECT id, name, username, email, role, balance::float8 AS balance,
               bonus_balance::float8 AS bonus_balance, referral_level, referral_code,
-              referred_by, kyc_status, status, created_at
+              referred_by, kyc_status, status, created_at, avatar_url
        FROM users WHERE id = $1`,
       [uid],
     );

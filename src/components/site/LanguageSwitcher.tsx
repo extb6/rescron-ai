@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Globe, Languages, Loader2, Search } from "lucide-react";
 import { useTranslator } from "./TranslatorProvider";
 
@@ -16,7 +16,37 @@ export function LanguageSwitcher({
   const { lang, setLang, translating, languages } = useTranslator();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  // Keep the panel horizontally centred on its trigger, clamped to the viewport so it never clips.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    function place() {
+      const btn = btnRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const width = Math.min(290, window.innerWidth - 24);
+      const centered = rect.left + rect.width / 2 - width / 2;
+      const left = Math.min(Math.max(centered, 12), Math.max(12, window.innerWidth - width - 12));
+      setPos(
+        placement === "up"
+          ? { left, width, bottom: window.innerHeight - rect.top + 8 }
+          : { left, width, top: rect.bottom + 8 },
+      );
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, placement]);
 
   useEffect(() => {
     function onDown(e: MouseEvent) {
@@ -89,6 +119,7 @@ export function LanguageSwitcher({
   return (
     <div ref={ref} className={`relative ${className}`} data-no-translate>
       <button
+        ref={btnRef}
         type="button"
         aria-label={`Change language${current ? ` (current: ${current.name})` : ""}`}
         title="Change language"
@@ -122,9 +153,8 @@ export function LanguageSwitcher({
       </button>
       {open && (
         <div
-          className={`absolute right-0 z-[90] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel ${
-            placement === "up" ? "bottom-full mb-2" : "top-full mt-2"
-          }`}
+          className="fixed z-[120] overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-panel"
+          style={pos ? { left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom } : { visibility: "hidden" }}
         >
           <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-2.5">
             <Globe className="h-3.5 w-3.5 shrink-0 text-brand-bright" />

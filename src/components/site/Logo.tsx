@@ -15,9 +15,11 @@ export function Logo({
   className = "",
   src = "/icon.png",
   name = "VornexChain",
+  showName = true,
 }: {
   href?: string;
   compact?: boolean;
+  showName?: boolean;
   size?: Size;
   className?: string;
   src?: string;
@@ -38,11 +40,13 @@ export function Logo({
         style={{ height: markPx[size], width: markPx[size] }}
         className="shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
       />
-      <span
-        className={`whitespace-nowrap font-bold leading-none tracking-[-0.03em] text-white ${textClass[size]}`}
-      >
-        {name}
-      </span>
+      {showName && (
+        <span
+          className={`whitespace-nowrap font-bold leading-none tracking-[-0.03em] text-white ${textClass[size]}`}
+        >
+          {name}
+        </span>
+      )}
     </Link>
   );
 }

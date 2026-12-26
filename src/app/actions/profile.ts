@@ -117,3 +117,28 @@ export async function resendVerificationEmailAction(): Promise<ActionState> {
         : "Verification email queued. If you don't receive it, contact support.",
   };
 }
+
+/** Stores a resized profile photo (data URL) or clears it when passed an empty string. */
+export async function updateAvatarAction(dataUrl: string): Promise<ActionState> {
+  const user = await requireUser();
+  const clean = String(dataUrl || "").trim();
+
+  if (!clean) {
+    await sql("UPDATE users SET avatar_url = '' WHERE id = $1", [user.id]);
+    revalidatePath("/app", "layout");
+    revalidatePath("/admin", "layout");
+    return { success: "Profile photo removed." };
+  }
+
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(clean)) {
+    return { error: "Unsupported image format. Use a PNG, JPG or WEBP photo." };
+  }
+  if (clean.length > 420_000) {
+    return { error: "That photo is too large. Try a smaller image." };
+  }
+
+  await sql("UPDATE users SET avatar_url = $1 WHERE id = $2", [clean, user.id]);
+  revalidatePath("/app", "layout");
+  revalidatePath("/admin", "layout");
+  return { success: "Profile photo updated." };
+}

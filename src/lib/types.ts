@@ -22,6 +22,7 @@ export type User = {
   ambassador_status?: string | null;
   ambassador_since?: string | null;
   trading_blocked?: boolean | null;
+  avatar_url?: string | null;
 };
 
 export type Bot = {
